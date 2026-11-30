@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lens Blur — desfoque automático por profundidade</title>
+<style>
+:root{--bg:#f3f3f1;--panel:#fff;--ink:#1c1c1a;--mut:#6b6b66;--line:#d8d8d3;--acc:#2f6fed;--stage:#e4e4e0;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--panel:#212121;--ink:#e8e8e4;--mut:#9a9a94;--line:#353535;--acc:#5b93ff;--stage:#0e0e0e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161616;--panel:#212121;--ink:#e8e8e4;--mut:#9a9a94;--line:#353535;--acc:#5b93ff;--stage:#0e0e0e;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+.app{display:grid;grid-template-columns:1fr 320px;height:100%}
+.stage{position:relative;background:var(--stage);display:flex;align-items:center;justify-content:center;padding:12px;min-width:0;min-height:0;overflow:hidden}
+#view{position:absolute;left:0;top:0;transform-origin:0 0;touch-action:none;cursor:crosshair;box-shadow:0 4px 24px rgba(0,0,0,.25)}
+#empty{text-align:center;color:var(--mut);max-width:320px}
+.panel{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.panes{flex:1;min-height:0;overflow-y:auto;padding:4px 14px 12px}
+.pane{display:none}.pane.on{display:block}
+#st{flex:none;padding:8px 14px 0;margin:0}
+#tabbar{display:flex;flex:none;border-top:1px solid var(--line);background:var(--panel)}
+#tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:0;background:transparent;padding:8px 2px;font-size:11px;color:var(--mut)}
+#tabbar button.on{color:var(--acc)}
+#tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#tb{position:absolute;left:12px;top:12px;z-index:2}
+.sl{margin-bottom:10px}
+h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:18px 0 8px}
+.btn,button,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer}
+.pri{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
+.row{display:flex;gap:6px;margin-bottom:8px}
+.row>*{flex:1}
+.sl{display:block;margin-bottom:8px}
+.sl span{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}
+.sl b{color:var(--ink);font-weight:500}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.ck{display:flex;gap:6px;align-items:center;margin:6px 0;color:var(--mut)}
+.hint{font-size:12px;color:var(--mut);margin:4px 0 8px;min-height:1.4em}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;z-index:9}
+#modal img{max-width:100%;max-height:72vh;border-radius:6px}
+#modal p{color:#ddd;margin:0;text-align:center}
+#modal a{color:#fff}
+#tools button.on,#hsltabs button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+#bc{position:absolute;pointer-events:none;display:none;z-index:3;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.35);transform:translate(-50%,-50%)}
+#bc::after{content:"";position:absolute;inset:15%;border:1px dashed rgba(255,255,255,.85);border-radius:50%}
+#bc.add{border-color:#4ade80}#bc.sub{border-color:#f87171}
+#ld{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(0,0,0,.28);color:#fff;text-align:center;padding:16px}
+#ld .spin{width:46px;height:46px;border-radius:50%;border:5px solid rgba(255,255,255,.3);border-top-color:#fff;animation:sp .8s linear infinite;will-change:transform}
+#ldt{font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.7);max-width:260px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#zb{position:absolute;left:12px;bottom:12px;display:flex;gap:4px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;z-index:2}
+#zb button{padding:4px 10px}#zb span{min-width:48px;text-align:center;font-size:12px;color:var(--mut)}
+input[type=range].g{-webkit-appearance:none;appearance:none;height:9px;border-radius:5px;border:1px solid var(--line);background:linear-gradient(var(--ink),var(--ink)) center/1px 100% no-repeat,var(--g)}
+input[type=range].g::-webkit-slider-runnable-track{background:transparent;height:9px}
+input[type=range].g::-moz-range-track{background:transparent;height:9px}
+input[type=range].g::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-3px;border-radius:50%;background:#fff;border:2px solid var(--ink)}
+input[type=range].g::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--ink)}
+@supports(height:100dvh){.app{height:100dvh}}
+@media (max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 44%}.panel{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage" id="stage">
+    <div id="empty"><p><b>Solte uma foto aqui</b><br>A IA detecta a profundidade da cena e desfoca o fundo progressivamente, como uma lente.</p></div>
+    <canvas id="view" hidden></canvas>
+    <div id="tb"><label class="btn pri">Abrir foto<input type="file" id="file" accept="image/*" hidden></label></div>
+    <div id="bc"></div>
+    <div id="ld" hidden><div class="spin"></div><div id="ldt">Carregando…</div></div>
+    <div id="zb" hidden><button id="zout">−</button><span id="zpct">100%</span><button id="zin">+</button><button id="zfit">Ajustar</button><button id="cmp" title="Segure para ver o antes (tecla B)" style="user-select:none;-webkit-user-select:none;touch-action:none">Antes</button></div>
+  </main>
+  <aside class="panel">
+  <div id="st" class="hint">Abra uma foto para começar.</div>
+  <div class="panes" id="panes">
+    <section class="pane on" id="p_adj"><div id="adj"></div></section>
+    <section class="pane" id="p_hsl">
+      <div class="row" id="hsltabs"><button data-m="h" class="on">Matiz</button><button data-m="s">Saturação</button><button data-m="l">Luminância</button></div>
+      <div id="hsl"></div>
+    </section>
+    <section class="pane" id="p_blur">
+      <h2>Lente</h2>
+      <div id="len"></div>
+      <h2>Foco e profundidade</h2>
+      <div class="hint">O assunto é detectado automaticamente e fica nítido; o fundo desfoca progressivamente com a distância. Toque na foto para focar em outro ponto.</div>
+      <div id="dep"></div>
+      <label class="ck"><input type="checkbox" id="fg"> Desfocar também o primeiro plano</label>
+      <label class="ck"><input type="checkbox" id="inv"> Inverter mapa (se perto/longe ficar trocado)</label>
+      <h2>Ferramentas</h2>
+      <div class="row"><button id="autof">Foco automático no assunto</button></div>
+      <div class="row" id="tools"><button data-tool="focus" class="on">Focar</button><button data-tool="add">+ Assunto</button><button data-tool="sub">− Assunto</button><button data-tool="pan">Mover</button></div>
+      <div class="hint">Zoom: pinça ou roda do mouse. Com zoom, arraste a foto (ferramenta “Focar”), use 2 dedos, botão direito/do meio ou espaço + arrastar. Corrija a detecção pintando: “+ Assunto” mantém nítido, “− Assunto” manda para o fundo.</div>
+      <div id="tl"></div>
+      <div class="row"><button id="undo">Desfazer traço</button><button id="clear">Limpar pincel</button></div>
+      <h2>Visualizar</h2>
+      <label class="ck"><input type="checkbox" id="mask"> Ver desfoque (vermelho)</label>
+      <label class="ck"><input type="checkbox" id="showd"> Ver mapa de profundidade</label>
+      <label class="ck"><input type="checkbox" id="showm"> Ver assunto detectado</label>
+    </section>
+    <section class="pane" id="p_fx"><div id="fx"></div></section>
+    <section class="pane" id="p_exp">
+      <div class="row"><select id="fmt"><option value="jpg">JPG</option><option value="png">PNG</option></select><button id="exp_btn" class="pri">Exportar</button></div>
+      <div class="hint">Salva em resolução total (até 2400 px no lado maior) com todos os ajustes e o desfoque aplicados. O resultado abre numa janela para você salvar.</div>
+    </section>
+  </div>
+  <nav id="tabbar"><button data-tab="adj" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Ajustes</span></button><button data-tab="hsl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="8.2" r="1.5"/><circle cx="8.6" cy="14" r="1.5"/><circle cx="15.4" cy="14" r="1.5"/></svg><span>Cor (HSL)</span></button><button data-tab="blur"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5" stroke-dasharray="2.6 2.6"/></svg><span>Desfoque</span></button><button data-tab="fx"><svg viewBox="0 0 24 24"><path d="M11 4l1.8 4.6L17.5 10l-4.7 1.4L11 16l-1.8-4.6L4.5 10l4.7-1.4z"/><path d="M18 15.5l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z"/></svg><span>Efeitos</span></button><button data-tab="exp"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v5h14v-5"/></svg><span>Exportar</span></button></nav>
+</aside>
+</div>
+
+<div id="modal" hidden>
+  <img id="res" alt="Resultado">
+  <p>Clique com o botão direito (ou toque e segure) na imagem para salvar.<br><a id="dl" href="#">Baixar arquivo</a></p>
+  <button id="close">Fechar</button>
+</div>
+
+<script>
+const MODEL='onnx-community/depth-anything-v2-small';
+const LIB='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
+const $=id=>document.getElementById(id);
+const P={dof:8,tr:40,grow:0,blur:15,bokeh:20,pg:60,vib:0,before:false,exp:0,con:0,sat:0,tmp:0,fg:false,inv:false,mask:false,showd:false,showm:false,fm:false,fx:.5,fy:.5,fd:.5,minb:5,brush:30,tool:'focus',clar:0,tex:0,vig:0,vmid:50,hm:'h',hsl:{h:Array(8).fill(0),s:Array(8).fill(0),l:Array(8).fill(0)}};
+const SL={
+ dep:[['dof','Zona nítida (profundidade de campo)',0,100],['tr','Suavidade da transição',0,100],['pg','Progressão perto → longe',0,100],['minb','Desfoque mínimo do fundo',0,100],['grow','Borda do assunto (contrair / expandir)',-50,50]],
+ len:[['blur','Intensidade do desfoque',0,100],['bokeh','Brilho do bokeh',0,100]],
+ adj:[['exp','Exposição',-100,100],['con','Contraste',-100,100],['vib','Vibração',-100,100],['sat','Saturação',-100,100],['tmp','Temperatura',-100,100]],
+ tl:[['brush','Tamanho do pincel',3,100]],
+ fx:[['clar','Clareza',-100,100],['tex','Textura',-100,100],['vig','Vinheta',-100,100],['vmid','Ponto central da vinheta',0,100]]};
+for(const g in SL)$(g).innerHTML=SL[g].map(([k,l,a,b])=>`<label class="sl"><span>${l}<b id="v_${k}">${P[k]}</b></span><input type="range" min="${a}" max="${b}" value="${P[k]}" data-k="${k}"></label>`).join('');
+document.querySelectorAll('input[data-k]').forEach(el=>el.addEventListener('input',()=>{P[el.dataset.k]=+el.value;$('v_'+el.dataset.k).textContent=el.value;schedule()}));
+['fg','inv','mask','showd','showm'].forEach(k=>$(k).addEventListener('change',e=>{P[k]=e.target.checked;if(k==='inv')refocus(true);schedule()}));
+$('autof').addEventListener('click',()=>{P.fm=false;refocus(false);schedule()});
+const bf=v=>{if(P.before!==v){P.before=v;render()}};
+$('cmp').addEventListener('pointerdown',e=>{e.preventDefault();bf(true)});
+['pointerup','pointerleave','pointercancel'].forEach(n=>$('cmp').addEventListener(n,()=>bf(false)));
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='b'&&!e.repeat&&e.target.tagName!=='INPUT')bf(true)});
+addEventListener('keyup',e=>{if(e.key.toLowerCase()==='b')bf(false)});
+const BANDS=[['Vermelho','#e5484d'],['Laranja','#f08c2a'],['Amarelo','#e5c200'],['Verde','#3da34d'],['Ciano','#1fb5b5'],['Azul','#3b6fe0'],['Roxo','#8a54d6'],['Magenta','#d64fa0']];
+const BH=[0,30,55,100,175,235,275,320];
+function grad(m,c){const hh=h=>((h%360)+360)%360;
+ if(m==='h')return `linear-gradient(to right,hsl(${hh(c-40)},85%,50%),hsl(${c},85%,50%),hsl(${hh(c+40)},85%,50%))`;
+ if(m==='s')return `linear-gradient(to right,hsl(${c},4%,50%),hsl(${c},100%,50%))`;
+ return `linear-gradient(to right,hsl(${c},75%,12%),hsl(${c},75%,50%),hsl(${c},75%,88%))`}
+function drawHSL(){const m=P.hm;$('hsl').innerHTML=BANDS.map((b,i)=>`<label class="sl"><span><em style="font-style:normal"><i class="dot" style="background:${b[1]}"></i>${b[0]}</em><b id="hv${i}">${P.hsl[m][i]}</b></span><input class="g" style="--g:${grad(m,BH[i])}" type="range" min="-100" max="100" value="${P.hsl[m][i]}" data-hi="${i}"></label>`).join('');
+ document.querySelectorAll('input[data-hi]').forEach(el=>el.addEventListener('input',()=>{const i=+el.dataset.hi;P.hsl[P.hm][i]=+el.value;$('hv'+i).textContent=el.value;schedule()}))}
+document.querySelectorAll('#hsltabs button').forEach(b=>b.addEventListener('click',()=>{P.hm=b.dataset.m;document.querySelectorAll('#hsltabs button').forEach(x=>x.classList.toggle('on',x===b));drawHSL()}));
+drawHSL();
+document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('#tabbar button').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p_'+b.dataset.tab));$('panes').scrollTop=0}));
+document.querySelectorAll('#tools button').forEach(b=>b.addEventListener('click',()=>{P.tool=b.dataset.tool;document.querySelectorAll('#tools button').forEach(x=>x.classList.toggle('on',x===b));view.style.cursor=curCursor();hideBC();schedule()}));
+$('undo').addEventListener('click',()=>{strokes.pop();refreshM();lv=null;refocus(false);schedule()});
+$('clear').addEventListener('click',()=>{strokes=[];refreshM();lv=null;refocus(false);schedule()});
+const setSt=t=>{$('st').textContent=t;$('ldt').textContent=t};
+const busy=on=>{$('ld').hidden=!on};
+addEventListener('error',()=>busy(false));addEventListener('unhandledrejection',()=>busy(false));
+
+let Z=1,TX=0,TY=0,FS=1,strokes=[],orig=null,pd=null,pw=0,ph=0,gcv=null,mcv=null,Fp=null,lv=null,lvKey='',pend=false,est=null,seg=null,TL=null;
+const view=$('view'),vctx=view.getContext('2d',{willReadFrequently:true});
+const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+function schedule(){if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;render()})}}
+
+/* ---------- IA: profundidade + segmentação do assunto (no navegador) ---------- */
+async function lib(){if(!TL){try{TL=await import(LIB)}catch(e){throw new Error('etapa 1 (biblioteca em cdn.jsdelivr.net): '+(e.message||e))}}return TL}
+const cb=p=>{if(p.status==='progress')setSt('Baixando modelo de IA… '+Math.round(p.progress)+'% (só na primeira vez)')};
+async function getEstimator(){
+ if(est)return est;const {pipeline}=await lib();
+ try{est=await pipeline('depth-estimation',MODEL,{device:navigator.gpu?'webgpu':'wasm',progress_callback:cb})}
+ catch(e){try{est=await pipeline('depth-estimation',MODEL,{device:'wasm',progress_callback:cb})}catch(e2){throw new Error('etapa 2 (modelo em huggingface.co): '+(e2.message||e2))}}
+ return est;
+}
+async function getSeg(){
+ if(seg)return seg;const T=await lib();
+ const model=await T.AutoModel.from_pretrained('briaai/RMBG-1.4',{config:{model_type:'custom'},progress_callback:cb});
+ const proc=await T.AutoProcessor.from_pretrained('briaai/RMBG-1.4',{config:{do_normalize:true,do_pad:false,do_rescale:true,do_resize:true,image_mean:[.5,.5,.5],feature_extractor_type:'ImageFeatureExtractor',image_std:[1,1,1],resample:2,rescale_factor:.00392156862745098,size:{width:1024,height:1024}}});
+ seg={model,proc};return seg;
+}
+function toCv(r,norm){
+ const ch=r.channels||1,n=r.width*r.height;let mn=0,mx=255;
+ if(norm){mn=255;mx=0;for(let i=0;i<n;i++){const v=r.data[i*ch];if(v<mn)mn=v;if(v>mx)mx=v}}
+ const g=document.createElement('canvas');g.width=r.width;g.height=r.height;
+ const gx=g.getContext('2d'),id=gx.createImageData(r.width,r.height),k=255/Math.max(1,mx-mn);
+ for(let i=0;i<n;i++){const v=(r.data[i*ch]-mn)*k;id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=v;id.data[i*4+3]=255}
+ gx.putImageData(id,0,0);return g;
+}
+function normD(r){const ch=r.channels||1,n=r.width*r.height,o=new Float32Array(n);let mn=255,mx=0;
+ for(let i=0;i<n;i++){const v=r.data[i*ch];if(v<mn)mn=v;if(v>mx)mx=v}
+ for(let i=0;i<n;i++)o[i]=(r.data[i*ch]-mn)/Math.max(1,mx-mn);return o}
+function avgDepth(a,b){ /* a = foto normal, b = foto espelhada (desespelha e faz a média) */
+ const w=a.width,h=a.height,A=normD(a),B=normD(b),g=document.createElement('canvas');g.width=w;g.height=h;
+ const x=g.getContext('2d'),id=x.createImageData(w,h);
+ for(let y=0;y<h;y++)for(let u=0;u<w;u++){const i=y*w+u,v=(A[i]+B[y*w+(w-1-u)])/2*255,p=i*4;id.data[p]=id.data[p+1]=id.data[p+2]=v;id.data[p+3]=255}
+ x.putImageData(id,0,0);return g}
+async function detect(){
+ setSt('Carregando modelos de IA…');
+ const c=document.createElement('canvas');c.width=pw;c.height=ph;c.getContext('2d').putImageData(pd,0,0);
+ const url=c.toDataURL('image/jpeg',.92);
+ const m=await getEstimator();setSt('Analisando a profundidade (1/3)…');
+ const fc=document.createElement('canvas');fc.width=pw;fc.height=ph;const fx=fc.getContext('2d');fx.translate(pw,0);fx.scale(-1,1);fx.drawImage(c,0,0);
+ const ra=(await m(url)).depth;setSt('Analisando a profundidade (2/3)…');const rb=(await m(fc.toDataURL('image/jpeg',.92))).depth;
+ gcv=avgDepth(ra,rb);mcv=null;
+ try{
+  const T=await lib(),S=await getSeg();setSt('Detectando o assunto (3/3)…');
+  const img=await T.RawImage.fromURL(url),{pixel_values}=await S.proc(img),{output}=await S.model({input:pixel_values});
+  mcv=toCv(await T.RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(img.width,img.height),false);
+ }catch(e){console.error(e);setSt('Não consegui detectar o assunto ('+(e.message||e)+'). Usando só a profundidade.');await new Promise(r=>setTimeout(r,3000))}
+ setSt('Refinando bordas…');await new Promise(r=>setTimeout(r,20));
+ refocus(true);lv=null;setSt('Pronto. O assunto fica nítido; clique na foto para trocar o foco.');render();busy(false);
+}
+
+/* ---------- refino de bordas (guided filter: cola mapas nas bordas reais da foto) ---------- */
+function boxF(a,w,h,r){
+ const t=new Float32Array(a.length),o=new Float32Array(a.length),n=2*r+1;
+ for(let y=0;y<h;y++){let s=0;const row=y*w;for(let i=-r;i<=r;i++)s+=a[row+Math.min(w-1,Math.max(0,i))];for(let x=0;x<w;x++){t[row+x]=s/n;s+=a[row+Math.min(w-1,x+r+1)]-a[row+Math.max(0,x-r)]}}
+ for(let x=0;x<w;x++){let s=0;for(let i=-r;i<=r;i++)s+=t[Math.min(h-1,Math.max(0,i))*w+x];for(let y=0;y<h;y++){o[y*w+x]=s/n;s+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x]}}
+ return o;
+}
+function guided(I,p,w,h,r,eps){
+ const n=w*h,Ip=new Float32Array(n),II=new Float32Array(n);
+ for(let i=0;i<n;i++){Ip[i]=I[i]*p[i];II[i]=I[i]*I[i]}
+ const mI=boxF(I,w,h,r),mp=boxF(p,w,h,r),mIp=boxF(Ip,w,h,r),mII=boxF(II,w,h,r),a=new Float32Array(n),b=new Float32Array(n);
+ for(let i=0;i<n;i++){const v=mII[i]-mI[i]*mI[i],c=mIp[i]-mI[i]*mp[i];a[i]=c/(v+eps);b[i]=mp[i]-a[i]*mI[i]}
+ const ma=boxF(a,w,h,r),mb=boxF(b,w,h,r),q=new Float32Array(n);
+ for(let i=0;i<n;i++)q[i]=Math.min(1,Math.max(0,ma[i]*I[i]+mb[i]));
+ return q;
+}
+function grayAt(cv,w,h,inv){
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});
+ x.imageSmoothingQuality='high';x.drawImage(cv,0,0,w,h);
+ const d=x.getImageData(0,0,w,h).data,o=new Float32Array(w*h);
+ for(let i=0;i<o.length;i++)o[i]=inv?1-d[i*4]/255:d[i*4]/255;
+ return o;
+}
+function withStrokes(M0,w,h){ /* aplica os traços do pincel (+/− assunto) sobre a máscara */
+ if(!strokes.length)return M0;
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true}),sz=Math.min(w,h);
+ x.fillStyle='rgb(128,128,128)';x.fillRect(0,0,w,h);
+ for(const s of strokes){const R=s.z*sz/2,k=s.t==='a'?'255,255,255':'0,0,0';
+  for(const[px,py]of s.p){const X=px*w,Y=py*h,g=x.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(${k},1)`);g.addColorStop(.7,`rgba(${k},1)`);g.addColorStop(1,`rgba(${k},0)`);x.fillStyle=g;x.fillRect(X-R,Y-R,2*R,2*R)}}
+ const d=x.getImageData(0,0,w,h).data,M=new Float32Array(M0);
+ for(let i=0;i<M.length;i++){const v=d[i*4];if(v>129)M[i]+=(1-M[i])*((v-128)/127);else if(v<127)M[i]*=v/128}
+ return M;
+}
+function refreshM(){if(Fp)Fp.M=withStrokes(Fp.M0,pw,ph)}
+function fieldsAt(w,h,src){ /* D = profundidade (perto=1), M = assunto (0..1), ambos refinados */
+ const n=w*h,I=new Float32Array(n),m=Math.min(w,h);
+ for(let i=0;i<n;i++)I[i]=(.299*src[i*4]+.587*src[i*4+1]+.114*src[i*4+2])/255;
+ const D=guided(I,grayAt(gcv,w,h,P.inv),w,h,Math.round(.02*m),.004);
+ const M=mcv?guided(I,grayAt(mcv,w,h,false),w,h,Math.round(.01*m),.001):new Float32Array(n);
+ return{D,M0:M,M:withStrokes(M,w,h),w,h,I};
+}
+function pickFocus(F,w,h){ /* auto: profundidade mediana do assunto; manual: ponto clicado */
+ const D=F.D,M=F.M;
+ if(!P.fm){
+  const v=[];let sx=0,sy=0;
+  for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){const i=y*w+x;if(M[i]>.5){v.push(D[i]);sx+=x;sy+=y}}
+  if(v.length>50){v.sort((a,b)=>a-b);P.fx=sx/v.length/w;P.fy=sy/v.length/h;return v[v.length>>1]}
+  P.fx=P.fy=.5;
+ }
+ const cx=Math.round(P.fx*(w-1)),cy=Math.round(P.fy*(h-1));let s=0,n=0;
+ for(let y=Math.max(0,cy-4);y<=Math.min(h-1,cy+4);y++)for(let x=Math.max(0,cx-4);x<=Math.min(w-1,cx+4);x++){s+=D[y*w+x];n++}
+ return s/n;
+}
+function refocus(full){if(!gcv)return;if(full||!Fp)Fp=fieldsAt(pw,ph,pd.data);P.fd=pickFocus(Fp,pw,ph)}
+
+/* ---------- desfoque de lente ---------- */
+function boxH(s,d,w,h,r){const n=2*r+1;for(let y=0;y<h;y++){const row=y*w*4;for(let c=0;c<4;c++){let a=0;for(let i=-r;i<=r;i++)a+=s[row+Math.min(w-1,Math.max(0,i))*4+c];for(let x=0;x<w;x++){d[row+x*4+c]=a/n;a+=s[row+Math.min(w-1,x+r+1)*4+c]-s[row+Math.max(0,x-r)*4+c]}}}}
+function boxV(s,d,w,h,r){const n=2*r+1,st=w*4;for(let x=0;x<w;x++){for(let c=0;c<4;c++){let a=0;for(let i=-r;i<=r;i++)a+=s[Math.min(h-1,Math.max(0,i))*st+x*4+c];for(let y=0;y<h;y++){d[y*st+x*4+c]=a/n;a+=s[Math.min(h-1,y+r+1)*st+x*4+c]-s[Math.max(0,y-r)*st+x*4+c]}}}}
+function blurF(f,w,h,sigma){const r=Math.max(1,Math.round(sigma));const a=new Float32Array(f),b=new Float32Array(f.length);for(let k=0;k<3;k++){boxH(a,b,w,h,r);boxV(b,a,w,h,r)}return a}
+function bgW(F){const g=P.grow/100*.4,o=new Float32Array(F.M.length);for(let i=0;i<o.length;i++)o[i]=1-sm(.12-g,.5-g,F.M[i]);return o}
+function makeLevels(src,w,h,bw){ /* fundo desfocado SEM puxar cor do assunto (convolução normalizada) */
+ const mx=P.blur/100*.035*Math.min(w,h),n=w*h;
+ if(mx<.6)return[src,src,src,src,src];
+ const f=new Float32Array(n*4),k=P.bokeh/100*.6;
+ for(let i=0;i<n;i++){const p=i*4;let r=src[p],g=src[p+1],b=src[p+2];const l=(.299*r+.587*g+.114*b)/255;
+  if(l>.7){const m=1+k*(l-.7)/.3;r*=m;g*=m;b*=m}
+  const q=bw?Math.max(.0001,bw[i]):1;f[p]=r*q;f[p+1]=g*q;f[p+2]=b*q;f[p+3]=q}
+ const L=[src];
+ for(let j=1;j<5;j++){const bl=blurF(f,w,h,mx*j/4),o=new Uint8ClampedArray(n*4);
+  for(let i=0;i<n;i++){const p=i*4,q=bl[p+3];if(q>.004){o[p]=bl[p]/q;o[p+1]=bl[p+1]/q;o[p+2]=bl[p+2]/q}else{o[p]=src[p];o[p+1]=src[p+1];o[p+2]=src[p+2]}o[p+3]=255}
+  L.push(o)}
+ return L;
+}
+function blurMap(F,f){ /* desfoque ∝ distância real atrás do assunto: disparidade D vira distância z=1/(D+c) */
+ const D=F.D,M=F.M,n=D.length,v=new Float32Array(n),c=.32-P.pg/100*.28,u=P.minb/100,g=P.grow/100*.4,so=P.tr/100,rg=P.dof/100*.3;
+ const sa=[];for(let i=0;i<n;i+=7)sa.push(D[i]);sa.sort((x,y)=>x-y);
+ const z=d=>1/(Math.max(0,d)+c),zf=z(f),
+  far=Math.max(.05,z(sa[Math.floor(sa.length*.02)])-zf),near=Math.max(.05,zf-z(sa[Math.floor(sa.length*.98)])),
+  rz=Math.min(far*.5,Math.max(0,z(f-rg)-zf)),rn=Math.min(near*.5,Math.max(0,zf-z(f+rg)));
+ for(let i=0;i<n;i++){const dz=z(D[i])-zf;let x;
+  if(dz>0)x=Math.min(1,Math.max(0,(dz-rz)/(far-rz)));
+  else if(P.fg)x=Math.min(1,Math.max(0,(-dz-rn)/(near-rn)));
+  else{v[i]=0;continue}
+  v[i]=(1-u)*(x+(x*x*(3-2*x)-x)*so)+u*sm(0,.15,x)}
+ const t=guided(F.I,v,F.w,F.h,Math.max(2,Math.round(.03*Math.min(F.w,F.h))),.01),dm=new Uint8Array(n);
+ for(let i=0;i<n;i++){const me=M[i]*(1-sm(.2,.4,f-D[i]));dm[i]=t[i]*(1-sm(.12-g,.5-g,me))*255}
+ return dm;
+}
+const BC=[0,30,55,100,175,235,275,320],T=new Float32Array(3);
+function hsl(r,g,b,H){ /* matiz/saturação/luminância por faixa de cor */
+ r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,L=(mx+mn)/2;
+ if(d<.001){T[0]=r*255;T[1]=g*255;T[2]=b*255;return}
+ const S=d/(1-Math.abs(2*L-1)+1e-6);
+ let h=(mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4)*60,i=0;
+ while(i<7&&h>=BC[i+1])i++;
+ const j=(i+1)%8,t=sm(.25,.75,(h-BC[i])/((i<7?BC[i+1]:360)-BC[i])),w0=1-t,sw=Math.min(1,S*1.5);
+ h=(h+(w0*H.h[i]+t*H.h[j])*.4*sw+360)%360;
+ const s2=Math.min(1,S*Math.max(0,1+(w0*H.s[i]+t*H.s[j])/100*sw)),l2=Math.min(1,Math.max(0,L+(w0*H.l[i]+t*H.l[j])/100*.4*sw));
+ const c=(1-Math.abs(2*l2-1))*s2,x=c*(1-Math.abs((h/60)%2-1)),m=l2-c/2,k=(h/60)|0;
+ const q=[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][k>5?5:k];
+ T[0]=(q[0]+m)*255;T[1]=(q[1]+m)*255;T[2]=(q[2]+m)*255;
+}
+function compose(lv,dm,vis,w,h,mask){
+ const out=new ImageData(w,h),o=out.data,ex=Math.pow(2,P.exp/60),cf=1+P.con/100,sa=1+P.sat/100,tm=P.tmp*.3,vb=P.vib/100,H=P.hsl,
+  hon=[...H.h,...H.s,...H.l].some(v=>v),vg=P.vig/100,vm=P.vmid/100*.8;
+ for(let i=0,p=0;i<dm.length;i++,p+=4){
+  if(vis){o[p]=o[p+1]=o[p+2]=vis[i]*255;o[p+3]=255;continue}
+  const d=dm[i]/255,t=d*4;let k=t|0;if(k>3)k=3;const f=t-k,a=lv[k],b=lv[k+1];
+  let r=a[p]+(b[p]-a[p])*f,g=a[p+1]+(b[p+1]-a[p+1])*f,bl=a[p+2]+(b[p+2]-a[p+2])*f;
+  r=(r*ex-128)*cf+128+tm;g=(g*ex-128)*cf+128;bl=(bl*ex-128)*cf+128-tm;
+  const l=.299*r+.587*g+.114*bl;r=l+(r-l)*sa;g=l+(g-l)*sa;bl=l+(bl-l)*sa;
+  if(vb){const mx=Math.min(255,Math.max(r,g,bl)),mn=Math.max(0,Math.min(r,g,bl)),sat=mx>1?Math.min(1,Math.max(0,(mx-mn)/mx)):0;let k;
+   if(vb>0){let sk=1;if(r>=g&&g>=bl&&mx>mn){const q=(g-bl)/(mx-mn);if(q>.12&&q<.75)sk=.45}k=1+vb*(1-sat)*(1-sat)*sk}
+   else k=1+vb*(.3+.7*sat);
+   const l2=.299*r+.587*g+.114*bl;r=l2+(r-l2)*k;g=l2+(g-l2)*k;bl=l2+(bl-l2)*k}
+  if(hon){r=Math.min(255,Math.max(0,r));g=Math.min(255,Math.max(0,g));bl=Math.min(255,Math.max(0,bl));hsl(r,g,bl,H);r=T[0];g=T[1];bl=T[2]}
+  if(vg){const nx=((i%w)+.5)/w*2-1,ny=(((i/w)|0)+.5)/h*2-1,v=sm(vm,1,Math.hypot(nx,ny)/1.4142);
+   if(vg<0){const q=1+vg*v;r*=q;g*=q;bl*=q}else{const q=vg*v;r+=(255-r)*q;g+=(255-g)*q;bl+=(255-bl)*q}}
+  if(mask){const m=.55*d;r=r*(1-m)+255*m;g*=1-m;bl*=1-m}
+  o[p]=r;o[p+1]=g;o[p+2]=bl;o[p+3]=255}
+ return out;
+}
+function detail(out,w,h){ /* clareza (raio 2,5%) e textura (raio 0,4%): contraste local */
+ if(!P.clar&&!P.tex)return out;
+ const o=out.data,n=w*h,L=new Float32Array(n),m=Math.min(w,h);
+ for(let i=0;i<n;i++)L[i]=(.299*o[i*4]+.587*o[i*4+1]+.114*o[i*4+2])/255;
+ const rc=Math.max(2,Math.round(.025*m)),rt=Math.max(1,Math.round(.004*m)),kc=P.clar/100*1.2,kt=P.tex/100;
+ const bc=P.clar?boxF(boxF(L,w,h,rc),w,h,rc):null,bt=P.tex?boxF(boxF(L,w,h,rt),w,h,rt):null;
+ for(let i=0,p=0;i<n;i++,p+=4){const l=L[i];let dl=0;
+  if(bc)dl+=(l-bc[i])*kc*(1-Math.pow(2*l-1,2)*.8);
+  if(bt)dl+=(l-bt[i])*kt;
+  const v=dl*255;o[p]+=v;o[p+1]+=v;o[p+2]+=v}
+ return out;
+}
+function render(){
+ if(!pd)return;
+ if(P.before){vctx.putImageData(pd,0,0);vctx.fillStyle='rgba(0,0,0,.55)';vctx.fillRect(8,8,70,26);vctx.fillStyle='#fff';vctx.font='bold 14px system-ui';vctx.fillText('ANTES',16,26);return}
+ if(!gcv||!Fp){vctx.putImageData(pd,0,0);return}
+ const k=P.blur+'|'+P.bokeh+'|'+P.grow;
+ if(k!==lvKey||!lv){lv=makeLevels(pd.data,pw,ph,mcv?bgW(Fp):null);lvKey=k}
+ const vis=P.showd?Fp.D:P.showm?Fp.M:null,c=compose(lv,blurMap(Fp,P.fd),vis,pw,ph,P.mask);
+ vctx.putImageData(vis?c:detail(c,pw,ph),0,0);
+ if(P.tool!=='focus')return;
+ const x=P.fx*pw,y=P.fy*ph,q=1/(Z*FS);vctx.lineWidth=3*q;vctx.strokeStyle='rgba(0,0,0,.6)';vctx.beginPath();vctx.arc(x,y,11*q,0,7);vctx.stroke();
+ vctx.lineWidth=1.5*q;vctx.strokeStyle='#fff';vctx.beginPath();vctx.arc(x,y,11*q,0,7);vctx.stroke();
+}
+
+/* ---------- carregar / interação / exportar ---------- */
+async function load(f){
+ if(!f)return;
+ try{
+  const bm=await createImageBitmap(f),s=Math.min(1,2400/Math.max(bm.width,bm.height));
+  orig=document.createElement('canvas');orig.width=Math.round(bm.width*s);orig.height=Math.round(bm.height*s);
+  const ox=orig.getContext('2d',{willReadFrequently:true});ox.imageSmoothingQuality='high';ox.drawImage(bm,0,0,orig.width,orig.height);
+  const q=Math.min(1,1000/Math.max(orig.width,orig.height));pw=Math.round(orig.width*q);ph=Math.round(orig.height*q);
+  const c=document.createElement('canvas');c.width=pw;c.height=ph;const cx=c.getContext('2d',{willReadFrequently:true});
+  cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);
+  view.width=pw;view.height=ph;gcv=null;mcv=null;Fp=null;lv=null;strokes=[];P.fm=false;P.fx=P.fy=.5;
+  $('empty').hidden=true;view.hidden=false;$('zb').hidden=false;Z=1;layout();render();
+ }catch(e){alert('Não foi possível abrir esta imagem.');return}
+ busy(true);try{await detect()}
+ catch(e){busy(false);console.error(e);setSt('Falha na '+(e.message||e)+'. Abra a página pelo seu site (https), sem bloqueador de anúncios/rastreamento, e com internet.')}
+}
+$('file').addEventListener('change',e=>load(e.target.files[0]));
+const stage=$('stage');
+stage.addEventListener('dragover',e=>e.preventDefault());
+stage.addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files[0])});
+const stg=$('stage');
+function layout(){const W=stg.clientWidth,H=stg.clientHeight;FS=Math.min(1,(W-24)/pw,(H-24)/ph);view.style.width=pw*FS+'px';view.style.height=ph*FS+'px';clampView();applyView()}
+function clampView(){const W=stg.clientWidth,H=stg.clientHeight,cw=pw*FS*Z,ch=ph*FS*Z;
+ TX=cw<=W?(W-cw)/2:Math.min(0,Math.max(W-cw,TX));TY=ch<=H?(H-ch)/2:Math.min(0,Math.max(H-ch,TY))}
+function applyView(){view.style.transform=`translate(${TX}px,${TY}px) scale(${Z})`;if(!pan)view.style.cursor=curCursor();$('zpct').textContent=Math.round(Z*FS*100)+'%'}
+function zoomAt(cx,cy,k){const r=stg.getBoundingClientRect(),x=cx-r.left,y=cy-r.top,nz=Math.min(16,Math.max(1,Z*k)),f=nz/Z;
+ TX=x-(x-TX)*f;TY=y-(y-TY)*f;Z=nz;clampView();applyView();schedule()}
+const mid=()=>{const r=stg.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+$('zin').addEventListener('click',()=>zoomAt(...mid(),1.4));
+$('zout').addEventListener('click',()=>zoomAt(...mid(),1/1.4));
+$('zfit').addEventListener('click',()=>{Z=1;clampView();applyView();schedule()});
+stg.addEventListener('wheel',e=>{if(!pd)return;e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.15:1/1.15)},{passive:false});
+addEventListener('resize',()=>{if(pd)layout()});
+let space=false;const typing=e=>['INPUT','BUTTON','SELECT'].includes(e.target.tagName);
+addEventListener('keydown',e=>{if(e.code==='Space'&&!typing(e)){space=true;e.preventDefault()}});
+addEventListener('keyup',e=>{if(e.code==='Space')space=false});
+
+let drag=false,cur=null,pan=null,pinch=null,bct=0;const ptrs=new Map();
+const bc=$('bc'),isBr=()=>P.tool==='add'||P.tool==='sub',hideBC=()=>{bc.style.display='none'};
+const curCursor=()=>P.tool==='pan'?'grab':isBr()?'none':(Z>1?'grab':'crosshair');
+const pos=e=>{const r=view.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]};
+function setFocusAt(e){const[x,y]=pos(e);P.fx=x;P.fy=y;P.fm=true;refocus(false);schedule()}
+function drawBC(x,y){ /* círculo = alcance real do pincel (diâmetro = brush/100 × 30% do lado menor, × zoom) */
+ const d=P.brush/100*.3*Math.min(pw,ph)*FS*Z;bc.className=P.tool==='sub'?'sub':'add';
+ bc.style.cssText=`display:block;width:${d}px;height:${d}px;left:${x}px;top:${y}px`}
+function showBC(e){if(!pd||!isBr()||pan||pinch){hideBC();return}const r=stg.getBoundingClientRect();drawBC(e.clientX-r.left,e.clientY-r.top)}
+document.querySelector('input[data-k="brush"]').addEventListener('input',()=>{if(!pd)return;const r=stg.getBoundingClientRect();drawBC(r.width/2,r.height/2);clearTimeout(bct);bct=setTimeout(hideBC,900)});
+view.addEventListener('pointerdown',e=>{
+ if(!pd)return;view.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptrs.size===2){ /* 2 dedos: zoom + mover; desfaz o toque inicial do pincel */
+  if(drag&&cur&&isBr()&&cur.p.length<4){strokes.pop();refreshM();lv=null;schedule()}
+  drag=false;pan=null;hideBC();const[a,b]=[...ptrs.values()];
+  pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2};return}
+ if(P.tool==='pan'||space||e.button===1||e.button===2||(Z>1&&P.tool==='focus')){
+  pan={x:e.clientX,y:e.clientY,tx:TX,ty:TY,moved:false};hideBC();view.style.cursor='grabbing';return}
+ if(!gcv)return;
+ drag=true;const[x,y]=pos(e);
+ if(P.tool==='focus'){P.fx=x;P.fy=y;P.fm=true;refocus(false)}
+ else{cur={t:P.tool==='add'?'a':'s',z:P.brush/100*.3,p:[[x,y]]};strokes.push(cur);refreshM();showBC(e)}
+ schedule()});
+view.addEventListener('pointermove',e=>{
+ if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+  TX+=mx-pinch.x;TY+=my-pinch.y;clampView();zoomAt(mx,my,d/pinch.d);pinch.d=d;pinch.x=mx;pinch.y=my;return}
+ if(pan){const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(Math.abs(dx)+Math.abs(dy)>4)pan.moved=true;
+  TX=pan.tx+dx;TY=pan.ty+dy;clampView();applyView();return}
+ showBC(e);
+ if(!drag)return;const[x,y]=pos(e);
+ if(P.tool==='focus'){P.fx=x;P.fy=y;P.fm=true;refocus(false)}
+ else{const l=cur.p[cur.p.length-1];if(Math.hypot((x-l[0])*pw,(y-l[1])*ph)>cur.z*Math.min(pw,ph)*.1){cur.p.push([x,y]);refreshM()}}
+ schedule()});
+['pointerup','pointercancel'].forEach(n=>view.addEventListener(n,e=>{
+ ptrs.delete(e.pointerId);
+ if(pan&&!pan.moved&&n==='pointerup'&&P.tool==='focus'&&e.button===0&&!space)setFocusAt(e); /* toque/clique curto = definir foco */
+ if(ptrs.size<2)pinch=null;
+ const was=!!pan;pan=null;if(was)view.style.cursor=curCursor();
+ if(drag&&isBr()){lv=null;refocus(false);schedule()}
+ drag=false;if(e.pointerType!=='mouse')hideBC()}));
+view.addEventListener('pointerleave',()=>{if(!drag)hideBC()});
+view.addEventListener('contextmenu',e=>e.preventDefault());
+
+$('exp_btn').addEventListener('click',()=>{
+ if(!orig||!gcv){setSt('Aguarde a análise da foto terminar.');return}
+ setSt('Processando em resolução total…');busy(true);
+ setTimeout(()=>{
+  const w=orig.width,h=orig.height,src=orig.getContext('2d').getImageData(0,0,w,h).data,Fe=fieldsAt(w,h,src),fe=pickFocus(Fe,w,h);
+  const out=detail(compose(makeLevels(src,w,h,mcv?bgW(Fe):null),blurMap(Fe,fe),null,w,h,false),w,h);
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(out,0,0);
+  const png=$('fmt').value==='png',url=c.toDataURL(png?'image/png':'image/jpeg',.93);
+  $('res').src=url;$('dl').href=url;$('dl').download='foto-lensblur.'+(png?'png':'jpg');
+  $('modal').hidden=false;busy(false);setSt('Pronto.');
+ },30);
+});
+$('close').addEventListener('click',()=>{$('modal').hidden=true});
+</script>
+</body>
+</html>
