@@ -100,7 +100,7 @@ input[type=range].g::-moz-range-thumb{width:10px;height:10px;border-radius:50%;b
     <section class="pane" id="p_fx"><div id="fx"></div></section>
     <section class="pane" id="p_exp">
       <div class="row"><select id="fmt"><option value="jpg">JPG</option><option value="png">PNG</option></select><button id="exp_btn" class="pri">Exportar</button></div>
-      <div class="hint">Salva em resolução total (até 2400 px no lado maior) com todos os ajustes e o desfoque aplicados. O resultado abre numa janela para você salvar.</div>
+      <div class="hint">Salva em resolução total (até 2400 px no lado maior no computador e 1800 px no celular) com todos os ajustes e o desfoque aplicados. O resultado abre numa janela para você salvar.</div>
     </section>
   </div>
   <nav id="tabbar"><button data-tab="adj" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Ajustes</span></button><button data-tab="hsl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="8.2" r="1.5"/><circle cx="8.6" cy="14" r="1.5"/><circle cx="15.4" cy="14" r="1.5"/></svg><span>Cor (HSL)</span></button><button data-tab="blur"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5" stroke-dasharray="2.6 2.6"/></svg><span>Desfoque</span></button><button data-tab="fx"><svg viewBox="0 0 24 24"><path d="M11 4l1.8 4.6L17.5 10l-4.7 1.4L11 16l-1.8-4.6L4.5 10l4.7-1.4z"/><path d="M18 15.5l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z"/></svg><span>Efeitos</span></button><button data-tab="exp"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v5h14v-5"/></svg><span>Exportar</span></button></nav>
@@ -159,12 +159,19 @@ const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t
 function schedule(){if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;render()})}}
 
 /* ---------- IA: profundidade + segmentação do assunto (no navegador) ---------- */
+const MOBILE=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
+async function timed(label,p){const t0=Date.now(),iv=setInterval(()=>setSt(label+' · '+Math.round((Date.now()-t0)/1000)+' s'),500);try{return await p}finally{clearInterval(iv)}}
+const race=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('tempo esgotado')),ms))]);
 async function lib(){if(!TL){try{TL=await import(LIB)}catch(e){throw new Error('etapa 1 (biblioteca em cdn.jsdelivr.net): '+(e.message||e))}}return TL}
 const cb=p=>{if(p.status==='progress')setSt('Baixando modelo de IA… '+Math.round(p.progress)+'% (só na primeira vez)')};
-async function getEstimator(){
- if(est)return est;const {pipeline}=await lib();
- try{est=await pipeline('depth-estimation',MODEL,{device:navigator.gpu?'webgpu':'wasm',progress_callback:cb})}
- catch(e){try{est=await pipeline('depth-estimation',MODEL,{device:'wasm',progress_callback:cb})}catch(e2){throw new Error('etapa 2 (modelo em huggingface.co): '+(e2.message||e2))}}
+let estDev='';
+async function getEstimator(dev){
+ if(est&&estDev===dev)return est;const {pipeline}=await lib();
+ try{est=await pipeline('depth-estimation',MODEL,{device:dev,progress_callback:cb});estDev=dev}
+ catch(e){
+  if(dev==='wasm')throw new Error('etapa 2 (modelo em huggingface.co): '+(e.message||e));
+  try{est=await pipeline('depth-estimation',MODEL,{device:'wasm',progress_callback:cb});estDev='wasm'}catch(e2){throw new Error('etapa 2 (modelo em huggingface.co): '+(e2.message||e2))}}
+ if(MOBILE){try{est.processor.image_processor.size={width:392,height:392}}catch(_){}} /* menos cálculo e memória no celular */
  return est;
 }
 async function getSeg(){
@@ -185,22 +192,31 @@ function normD(r){const ch=r.channels||1,n=r.width*r.height,o=new Float32Array(n
  for(let i=0;i<n;i++){const v=r.data[i*ch];if(v<mn)mn=v;if(v>mx)mx=v}
  for(let i=0;i<n;i++)o[i]=(r.data[i*ch]-mn)/Math.max(1,mx-mn);return o}
 function avgDepth(a,b){ /* a = foto normal, b = foto espelhada (desespelha e faz a média) */
- const w=a.width,h=a.height,A=normD(a),B=normD(b),g=document.createElement('canvas');g.width=w;g.height=h;
+ const w=a.width,h=a.height,A=normD(a),B=b?normD(b):null,g=document.createElement('canvas');g.width=w;g.height=h;
  const x=g.getContext('2d'),id=x.createImageData(w,h);
- for(let y=0;y<h;y++)for(let u=0;u<w;u++){const i=y*w+u,v=(A[i]+B[y*w+(w-1-u)])/2*255,p=i*4;id.data[p]=id.data[p+1]=id.data[p+2]=v;id.data[p+3]=255}
+ for(let y=0;y<h;y++)for(let u=0;u<w;u++){const i=y*w+u,v=B?(A[i]+B[y*w+(w-1-u)])/2*255:A[i]*255,p=i*4;id.data[p]=id.data[p+1]=id.data[p+2]=v;id.data[p+3]=255}
  x.putImageData(id,0,0);return g}
 async function detect(){
  setSt('Carregando modelos de IA…');
  const c=document.createElement('canvas');c.width=pw;c.height=ph;c.getContext('2d').putImageData(pd,0,0);
  const url=c.toDataURL('image/jpeg',.92);
- const m=await getEstimator();setSt('Analisando a profundidade (1/3)…');
- const fc=document.createElement('canvas');fc.width=pw;fc.height=ph;const fx=fc.getContext('2d');fx.translate(pw,0);fx.scale(-1,1);fx.drawImage(c,0,0);
- const ra=(await m(url)).depth;setSt('Analisando a profundidade (2/3)…');const rb=(await m(fc.toDataURL('image/jpeg',.92))).depth;
+ const N=MOBILE?2:3,dev0=(navigator.gpu&&!MOBILE)?'webgpu':'wasm';
+ const run=(mm,u,l)=>timed(l,mm(u)).then(o=>o.depth);
+ let m=await getEstimator(dev0),ra;
+ try{ra=await race(run(m,url,'Analisando a profundidade (1/'+N+')'),dev0==='webgpu'?45000:240000)}
+ catch(e){
+  if(dev0!=='webgpu')throw new Error('etapa 2 (análise de profundidade): '+(e.message||e));
+  setSt('GPU lenta neste aparelho. Trocando para o modo compatível…');
+  m=await getEstimator('wasm');ra=await run(m,url,'Analisando a profundidade (modo compatível)')}
+ let rb=null;
+ if(!MOBILE){const fc=document.createElement('canvas');fc.width=pw;fc.height=ph;const fx=fc.getContext('2d');fx.translate(pw,0);fx.scale(-1,1);fx.drawImage(c,0,0);
+  rb=await run(m,fc.toDataURL('image/jpeg',.92),'Analisando a profundidade (2/'+N+')')}
  gcv=avgDepth(ra,rb);mcv=null;
  try{
-  const T=await lib(),S=await getSeg();setSt('Detectando o assunto (3/3)…');
-  const img=await T.RawImage.fromURL(url),{pixel_values}=await S.proc(img),{output}=await S.model({input:pixel_values});
-  mcv=toCv(await T.RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(img.width,img.height),false);
+  const T=await lib(),S=await getSeg();
+  const segRun=async()=>{const img=await T.RawImage.fromURL(url),{pixel_values}=await S.proc(img),{output}=await S.model({input:pixel_values});
+   return toCv(await T.RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(img.width,img.height),false)};
+  mcv=await race(timed('Detectando o assunto ('+N+'/'+N+')',segRun()),MOBILE?180000:240000);
  }catch(e){console.error(e);setSt('Não consegui detectar o assunto ('+(e.message||e)+'). Usando só a profundidade.');await new Promise(r=>setTimeout(r,3000))}
  setSt('Refinando bordas…');await new Promise(r=>setTimeout(r,20));
  refocus(true);lv=null;setSt('Pronto. O assunto fica nítido; clique na foto para trocar o foco.');render();busy(false);
@@ -357,10 +373,10 @@ function render(){
 async function load(f){
  if(!f)return;
  try{
-  const bm=await createImageBitmap(f),s=Math.min(1,2400/Math.max(bm.width,bm.height));
+  const bm=await createImageBitmap(f),s=Math.min(1,(MOBILE?1800:2400)/Math.max(bm.width,bm.height));
   orig=document.createElement('canvas');orig.width=Math.round(bm.width*s);orig.height=Math.round(bm.height*s);
   const ox=orig.getContext('2d',{willReadFrequently:true});ox.imageSmoothingQuality='high';ox.drawImage(bm,0,0,orig.width,orig.height);
-  const q=Math.min(1,1000/Math.max(orig.width,orig.height));pw=Math.round(orig.width*q);ph=Math.round(orig.height*q);
+  const q=Math.min(1,(MOBILE?800:1000)/Math.max(orig.width,orig.height));pw=Math.round(orig.width*q);ph=Math.round(orig.height*q);
   const c=document.createElement('canvas');c.width=pw;c.height=ph;const cx=c.getContext('2d',{willReadFrequently:true});
   cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);
   view.width=pw;view.height=ph;gcv=null;mcv=null;Fp=null;lv=null;strokes=[];P.fm=false;P.fx=P.fy=.5;
