@@ -110,7 +110,7 @@ input[type=range].g::-moz-range-thumb{width:10px;height:10px;border-radius:50%;b
 <div id="modal" hidden>
   <img id="res" alt="Resultado">
   <div class="row" style="max-width:420px;width:100%"><button id="shr" class="pri" hidden>Salvar / Compartilhar</button><a id="dl" class="btn" href="#">Baixar arquivo</a></div>
-  <p>Se o download não iniciar, toque e segure na imagem e escolha salvar.</p>
+  <p id="mh">Se o download não iniciar, toque e segure na imagem e escolha salvar.</p>
   <button id="close">Fechar</button>
 </div>
 
@@ -160,6 +160,7 @@ const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t
 function schedule(){if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;render()})}}
 
 /* ---------- IA: profundidade + segmentação do assunto (no navegador) ---------- */
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const MOBILE=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
 async function timed(label,p){const t0=Date.now(),iv=setInterval(()=>setSt(label+' · '+Math.round((Date.now()-t0)/1000)+' s'),500);try{return await p}finally{clearInterval(iv)}}
 const race=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('tempo esgotado')),ms))]);
@@ -464,8 +465,11 @@ $('exp_btn').addEventListener('click',()=>{
    if(outUrl)URL.revokeObjectURL(outUrl);outUrl=URL.createObjectURL(blob);
    const file=new File([blob],name,{type});
    $('res').src=outUrl;$('dl').href=outUrl;$('dl').download=name;
-   $('shr').hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));
-   $('shr').onclick=()=>navigator.share({files:[file],title:'Foto editada'}).catch(()=>{});
+   $('shr').hidden=!navigator.share||!!(navigator.canShare&&!navigator.canShare({files:[file]}));
+   $('shr').textContent=IOS?'Salvar nas Fotos':'Salvar / Compartilhar';
+   $('dl').textContent=IOS?'Baixar (app Arquivos)':'Baixar arquivo';
+   $('mh').textContent=IOS?'No iPhone, “Baixar” salva no app Arquivos. Para ir para as Fotos: toque em “Salvar nas Fotos” e depois em “Salvar imagem”, ou toque e segure na imagem e escolha “Adicionar às Fotos”.':'Se o download não iniciar, toque e segure na imagem e escolha salvar.';
+   $('shr').onclick=()=>navigator.share({files:[file],title:'Foto editada'}).catch(e=>{if(e&&e.name!=='AbortError')$('mh').textContent='Não foi possível abrir o compartilhamento. Toque e segure na imagem e escolha “Adicionar às Fotos” ou “Salvar imagem”.'});
    $('modal').hidden=false;busy(false);setSt('Pronto.')},type,.93);
  },30);
 });
