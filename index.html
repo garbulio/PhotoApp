@@ -86,6 +86,7 @@ input[type=range].g::-moz-range-thumb{width:10px;height:10px;border-radius:50%;b
       <div id="dep"></div>
       <label class="ck"><input type="checkbox" id="fg"> Desfocar também o primeiro plano</label>
       <label class="ck"><input type="checkbox" id="inv"> Inverter mapa (se perto/longe ficar trocado)</label>
+      <label class="ck"><input type="checkbox" id="hq"> Análise de alta precisão (mais lenta; melhora o desfoque)</label>
       <h2>Ferramentas</h2>
       <div class="row"><button id="autof">Foco automático no assunto</button></div>
       <div class="row" id="tools"><button data-tool="focus" class="on">Focar</button><button data-tool="add">+ Assunto</button><button data-tool="sub">− Assunto</button><button data-tool="pan">Mover</button></div>
@@ -118,7 +119,7 @@ input[type=range].g::-moz-range-thumb{width:10px;height:10px;border-radius:50%;b
 const MODEL='onnx-community/depth-anything-v2-small';
 const LIB='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
 const $=id=>document.getElementById(id);
-const P={dof:8,tr:40,grow:0,blur:15,bokeh:20,pg:60,vib:0,before:false,exp:0,con:0,sat:0,tmp:0,fg:false,inv:false,mask:false,showd:false,showm:false,fm:false,fx:.5,fy:.5,fd:.5,minb:5,brush:30,tool:'focus',clar:0,tex:0,vig:0,vmid:50,hm:'h',hsl:{h:Array(8).fill(0),s:Array(8).fill(0),l:Array(8).fill(0)}};
+const P={dof:8,tr:40,grow:0,hq:true,blur:15,bokeh:20,pg:60,vib:0,before:false,exp:0,con:0,sat:0,tmp:0,fg:false,inv:false,mask:false,showd:false,showm:false,fm:false,fx:.5,fy:.5,fd:.5,minb:5,brush:30,tool:'focus',clar:0,tex:0,vig:0,vmid:50,hm:'h',hsl:{h:Array(8).fill(0),s:Array(8).fill(0),l:Array(8).fill(0)}};
 const SL={
  dep:[['dof','Zona nítida (profundidade de campo)',0,100],['tr','Suavidade da transição',0,100],['pg','Progressão perto → longe',0,100],['minb','Desfoque mínimo do fundo',0,100],['grow','Borda do assunto (contrair / expandir)',-50,50]],
  len:[['blur','Intensidade do desfoque',0,100],['bokeh','Brilho do bokeh',0,100]],
@@ -157,23 +158,25 @@ addEventListener('error',()=>busy(false));addEventListener('unhandledrejection',
 let outUrl='',Z=1,TX=0,TY=0,FS=1,strokes=[],orig=null,pd=null,pw=0,ph=0,gcv=null,mcv=null,Fp=null,lv=null,lvKey='',pend=false,est=null,seg=null,TL=null;
 const view=$('view'),vctx=view.getContext('2d',{willReadFrequently:true});
 const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
-function schedule(){if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;render()})}}
+function schedule(){saveSoon();if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;render()})}}
 
 /* ---------- IA: profundidade + segmentação do assunto (no navegador) ---------- */
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const MOBILE=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
+P.hq=!MOBILE;
 async function timed(label,p){const t0=Date.now(),iv=setInterval(()=>setSt(label+' · '+Math.round((Date.now()-t0)/1000)+' s'),500);try{return await p}finally{clearInterval(iv)}}
 const race=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('tempo esgotado')),ms))]);
 async function lib(){if(!TL){try{TL=await import(LIB)}catch(e){throw new Error('etapa 1 (biblioteca em cdn.jsdelivr.net): '+(e.message||e))}}return TL}
 const cb=p=>{if(p.status==='progress')setSt('Baixando modelo de IA… '+Math.round(p.progress)+'% (só na primeira vez)')};
 let estDev='';
+function sizeFor(m){try{const ip=m.processor.image_processor;if(!ip._d)ip._d=ip.size;ip.size=P.hq?ip._d:{width:392,height:392}}catch(_){}}
 async function getEstimator(dev){
- if(est&&estDev===dev)return est;const {pipeline}=await lib();
+ if(est&&estDev===dev){sizeFor(est);return est}const {pipeline}=await lib();
  try{est=await pipeline('depth-estimation',MODEL,{device:dev,progress_callback:cb});estDev=dev}
  catch(e){
   if(dev==='wasm')throw new Error('etapa 2 (modelo em huggingface.co): '+(e.message||e));
   try{est=await pipeline('depth-estimation',MODEL,{device:'wasm',progress_callback:cb});estDev='wasm'}catch(e2){throw new Error('etapa 2 (modelo em huggingface.co): '+(e2.message||e2))}}
- if(MOBILE){try{est.processor.image_processor.size={width:392,height:392}}catch(_){}} /* menos cálculo e memória no celular */
+ sizeFor(est);
  return est;
 }
 async function getSeg(){
@@ -202,7 +205,7 @@ async function detect(){
  setSt('Carregando modelos de IA…');
  const c=document.createElement('canvas');c.width=pw;c.height=ph;c.getContext('2d').putImageData(pd,0,0);
  const url=c.toDataURL('image/jpeg',.92);
- const N=MOBILE?2:3,dev0=(navigator.gpu&&!MOBILE)?'webgpu':'wasm';
+ const hq=P.hq,N=hq?3:2,dev0=(navigator.gpu&&!MOBILE)?'webgpu':'wasm';
  const run=(mm,u,l)=>timed(l,mm(u)).then(o=>o.depth);
  let m=await getEstimator(dev0),ra;
  try{ra=await race(run(m,url,'Analisando a profundidade (1/'+N+')'),dev0==='webgpu'?45000:240000)}
@@ -211,7 +214,7 @@ async function detect(){
   setSt('GPU lenta neste aparelho. Trocando para o modo compatível…');
   m=await getEstimator('wasm');ra=await run(m,url,'Analisando a profundidade (modo compatível)')}
  let rb=null;
- if(!MOBILE){const fc=document.createElement('canvas');fc.width=pw;fc.height=ph;const fx=fc.getContext('2d');fx.translate(pw,0);fx.scale(-1,1);fx.drawImage(c,0,0);
+ if(hq){const fc=document.createElement('canvas');fc.width=pw;fc.height=ph;const fx=fc.getContext('2d');fx.translate(pw,0);fx.scale(-1,1);fx.drawImage(c,0,0);
   rb=await run(m,fc.toDataURL('image/jpeg',.92),'Analisando a profundidade (2/'+N+')')}
  gcv=avgDepth(ra,rb);mcv=null;
  try{
@@ -221,7 +224,7 @@ async function detect(){
   mcv=await race(timed('Detectando o assunto ('+N+'/'+N+')',segRun()),MOBILE?180000:240000);
  }catch(e){console.error(e);setSt('Não consegui detectar o assunto ('+(e.message||e)+'). Usando só a profundidade.');await new Promise(r=>setTimeout(r,3000))}
  setSt('Refinando bordas…');await new Promise(r=>setTimeout(r,20));
- refocus(true);lv=null;setSt('Pronto. O assunto fica nítido; clique na foto para trocar o foco.');render();busy(false);
+ refocus(true);lv=null;setSt('Pronto. O assunto fica nítido; clique na foto para trocar o foco.');render();busy(false);saveImages();saveSoon();
 }
 
 /* ---------- refino de bordas (guided filter: cola mapas nas bordas reais da foto) ---------- */
@@ -280,21 +283,55 @@ function pickFocus(F,w,h){ /* auto: profundidade mediana do assunto; manual: pon
 function refocus(full){if(!gcv)return;if(full||!Fp)Fp=fieldsAt(pw,ph,pd.data);P.fd=pickFocus(Fp,pw,ph)}
 
 /* ---------- desfoque de lente ---------- */
-function boxH(s,d,w,h,r){const n=2*r+1;for(let y=0;y<h;y++){const row=y*w*4;for(let c=0;c<4;c++){let a=0;for(let i=-r;i<=r;i++)a+=s[row+Math.min(w-1,Math.max(0,i))*4+c];for(let x=0;x<w;x++){d[row+x*4+c]=a/n;a+=s[row+Math.min(w-1,x+r+1)*4+c]-s[row+Math.max(0,x-r)*4+c]}}}}
-function boxV(s,d,w,h,r){const n=2*r+1,st=w*4;for(let x=0;x<w;x++){for(let c=0;c<4;c++){let a=0;for(let i=-r;i<=r;i++)a+=s[Math.min(h-1,Math.max(0,i))*st+x*4+c];for(let y=0;y<h;y++){d[y*st+x*4+c]=a/n;a+=s[Math.min(h-1,y+r+1)*st+x*4+c]-s[Math.max(0,y-r)*st+x*4+c]}}}}
-function blurF(f,w,h,sigma){const r=Math.max(1,Math.round(sigma));const a=new Float32Array(f),b=new Float32Array(f.length);for(let k=0;k<3;k++){boxH(a,b,w,h,r);boxV(b,a,w,h,r)}return a}
 function bgW(F){const g=P.grow/100*.4,o=new Float32Array(F.M.length);for(let i=0;i<o.length;i++)o[i]=1-sm(.12-g,.5-g,F.M[i]);return o}
-function makeLevels(src,w,h,bw){ /* fundo desfocado SEM puxar cor do assunto (convolução normalizada) */
- const mx=P.blur/100*.035*Math.min(w,h),n=w*h;
- if(mx<.6)return[src,src,src,src,src];
- const f=new Float32Array(n*4),k=P.bokeh/100*.6;
- for(let i=0;i<n;i++){const p=i*4;let r=src[p],g=src[p+1],b=src[p+2];const l=(.299*r+.587*g+.114*b)/255;
+function prep(S,W,H,Q){ /* premultiplica pelo peso do fundo (sem puxar cor do assunto) e realça luzes fortes */
+ const f=new Float32Array(W*H*4),k=P.bokeh/100*.6;
+ for(let i=0;i<W*H;i++){const p=i*4;let r=S[p],g=S[p+1],b=S[p+2];const l=(.299*r+.587*g+.114*b)/255;
   if(l>.7){const m=1+k*(l-.7)/.3;r*=m;g*=m;b*=m}
-  const q=bw?Math.max(.0001,bw[i]):1;f[p]=r*q;f[p+1]=g*q;f[p+2]=b*q;f[p+3]=q}
- const L=[src];
- for(let j=1;j<5;j++){const bl=blurF(f,w,h,mx*j/4),o=new Uint8ClampedArray(n*4);
-  for(let i=0;i<n;i++){const p=i*4,q=bl[p+3];if(q>.004){o[p]=bl[p]/q;o[p+1]=bl[p+1]/q;o[p+2]=bl[p+2]/q}else{o[p]=src[p];o[p+1]=src[p+1];o[p+2]=src[p+2]}o[p+3]=255}
-  L.push(o)}
+  const q=Q?Math.max(.0001,Q[i]):1;f[p]=r*q;f[p+1]=g*q;f[p+2]=b*q;f[p+3]=q}
+ return f;
+}
+function halve(src,w,h,bw){
+ const W=w>>1,H=h>>1,s=new Uint8ClampedArray(W*H*4),q=bw?new Float32Array(W*H):null;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=(2*y*w+2*x)*4,c=a+w*4,i=y*W+x;
+  for(let k=0;k<3;k++)s[i*4+k]=(src[a+k]+src[a+4+k]+src[c+k]+src[c+4+k])/4;s[i*4+3]=255;
+  if(q)q[i]=(bw[2*y*w+2*x]+bw[2*y*w+2*x+1]+bw[(2*y+1)*w+2*x]+bw[(2*y+1)*w+2*x+1])/4}
+ return{W,H,s,q};
+}
+function discBlur(f,src,w,h,R){ /* média num disco circular de raio R (bokeh real), O(R) por pixel */
+ const S=(w+1)*4,pre=new Float32Array(S*h),o=new Uint8ClampedArray(w*h*4);
+ for(let y=0;y<h;y++){let a0=0,a1=0,a2=0,a3=0;const po=y*S,fo=y*w*4;
+  for(let x=0;x<w;x++){const q=fo+x*4,p=po+(x+1)*4;a0+=f[q];a1+=f[q+1];a2+=f[q+2];a3+=f[q+3];pre[p]=a0;pre[p+1]=a1;pre[p+2]=a2;pre[p+3]=a3}}
+ const hw=new Int32Array(2*R+1);for(let d=-R;d<=R;d++)hw[d+R]=Math.floor(Math.sqrt(R*R+R-d*d));
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  let s0=0,s1=0,s2=0,s3=0,cnt=0;
+  for(let d=-R;d<=R;d++){let yy=y+d;yy=yy<0?0:yy>=h?h-1:yy;const k=hw[d+R],lo=x-k<0?0:x-k,hi=x+k>=w?w-1:x+k,A=yy*S+(hi+1)*4,B=yy*S+lo*4;
+   s0+=pre[A]-pre[B];s1+=pre[A+1]-pre[B+1];s2+=pre[A+2]-pre[B+2];s3+=pre[A+3]-pre[B+3];cnt+=hi-lo+1}
+  const p=(y*w+x)*4;
+  if(s3/cnt>.004){o[p]=s0/s3;o[p+1]=s1/s3;o[p+2]=s2/s3}else{o[p]=src[p];o[p+1]=src[p+1];o[p+2]=src[p+2]}
+  o[p+3]=255}
+ return o;
+}
+function upImg(o,W,H,w,h){
+ const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(o,W,H),0,0);
+ const d=document.createElement('canvas');d.width=w;d.height=h;const x=d.getContext('2d',{willReadFrequently:true});
+ x.imageSmoothingQuality='high';x.drawImage(c,0,0,w,h);return x.getImageData(0,0,w,h).data;
+}
+function upGray(a,W,H,w,h){
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),id=x.createImageData(W,H);
+ for(let i=0;i<a.length;i++){const p=i*4;id.data[p]=id.data[p+1]=id.data[p+2]=a[i];id.data[p+3]=255}x.putImageData(id,0,0);
+ const d=document.createElement('canvas');d.width=w;d.height=h;const y=d.getContext('2d',{willReadFrequently:true});
+ y.imageSmoothingQuality='high';y.drawImage(c,0,0,w,h);const o=y.getImageData(0,0,w,h).data,r=new Uint8Array(w*h);
+ for(let i=0;i<r.length;i++)r[i]=o[i*4];return r;
+}
+function makeLevels(src,w,h,bw){ /* 4 desfoques de disco crescentes; raios grandes são calculados na metade da resolução */
+ const mx=P.blur/100*.035*Math.min(w,h)*2;
+ if(mx<1.2)return[src,src,src,src,src];
+ const L=[src];let hv=null,fl=null;
+ for(let j=1;j<5;j++){const R=mx*j/4;
+  if(R>=6){if(!hv){hv=halve(src,w,h,bw);hv.f=prep(hv.s,hv.W,hv.H,hv.q)}
+   L.push(upImg(discBlur(hv.f,hv.s,hv.W,hv.H,Math.max(1,Math.round(R/2))),hv.W,hv.H,w,h))}
+  else{if(!fl)fl=prep(src,w,h,bw);L.push(discBlur(fl,src,w,h,Math.max(1,Math.round(R))))}}
  return L;
 }
 function blurMap(F,f){ /* desfoque ∝ distância real atrás do assunto: disparidade D vira distância z=1/(D+c) */
@@ -454,14 +491,20 @@ view.addEventListener('contextmenu',e=>e.preventDefault());
 
 $('exp_btn').addEventListener('click',()=>{
  if(!orig||!gcv){setSt('Aguarde a análise da foto terminar.');return}
- setSt('Processando em resolução total…');busy(true);
- setTimeout(()=>{
-  const w=orig.width,h=orig.height,src=orig.getContext('2d').getImageData(0,0,w,h).data,Fe=fieldsAt(w,h,src),fe=pickFocus(Fe,w,h);
-  const out=detail(compose(makeLevels(src,w,h,mcv?bgW(Fe):null),blurMap(Fe,fe),null,w,h,false),w,h);
+ setSt('Processando em resolução total…');busy(true);lv=null;
+ setTimeout(()=>{try{
+  const w=orig.width,h=orig.height,src=orig.getContext('2d').getImageData(0,0,w,h).data;let dm,bw=null;
+  if(MOBILE){ /* celular: mapas na metade da resolução (≈4× menos memória) */
+   const d=halve(src,w,h,null),Fw=fieldsAt(d.W,d.H,d.s),fe=pickFocus(Fw,d.W,d.H);
+   dm=upGray(blurMap(Fw,fe),d.W,d.H,w,h);
+   if(mcv){const b=bgW(Fw),b8=new Uint8Array(b.length);for(let i=0;i<b.length;i++)b8[i]=b[i]*255;
+    const u=upGray(b8,d.W,d.H,w,h);bw=new Float32Array(u.length);for(let i=0;i<u.length;i++)bw[i]=u[i]/255}
+  }else{const Fe=fieldsAt(w,h,src),fe=pickFocus(Fe,w,h);dm=blurMap(Fe,fe);if(mcv)bw=bgW(Fe)}
+  const out=detail(compose(makeLevels(src,w,h,bw),dm,null,w,h,false),w,h);
   const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(out,0,0);
   const png=$('fmt').value==='png',type=png?'image/png':'image/jpeg',name='foto-lensblur.'+(png?'png':'jpg');
   c.toBlob(blob=>{
-   if(!blob){busy(false);setSt('Não foi possível gerar a imagem (memória insuficiente). Tente JPG ou uma foto menor.');return}
+   if(!blob){busy(false);setSt('Não foi possível gerar a imagem (memória insuficiente). Seu trabalho está salvo; tente JPG.');schedule();return}
    if(outUrl)URL.revokeObjectURL(outUrl);outUrl=URL.createObjectURL(blob);
    const file=new File([blob],name,{type});
    $('res').src=outUrl;$('dl').href=outUrl;$('dl').download=name;
@@ -470,10 +513,47 @@ $('exp_btn').addEventListener('click',()=>{
    $('dl').textContent=IOS?'Baixar (app Arquivos)':'Baixar arquivo';
    $('mh').textContent=IOS?'No iPhone, “Baixar” salva no app Arquivos. Para ir para as Fotos: toque em “Salvar nas Fotos” e depois em “Salvar imagem”, ou toque e segure na imagem e escolha “Adicionar às Fotos”.':'Se o download não iniciar, toque e segure na imagem e escolha salvar.';
    $('shr').onclick=()=>navigator.share({files:[file],title:'Foto editada'}).catch(e=>{if(e&&e.name!=='AbortError')$('mh').textContent='Não foi possível abrir o compartilhamento. Toque e segure na imagem e escolha “Adicionar às Fotos” ou “Salvar imagem”.'});
-   $('modal').hidden=false;busy(false);setSt('Pronto.')},type,.93);
- },30);
+   $('modal').hidden=false;busy(false);setSt('Pronto.');schedule()},type,.93);
+ }catch(e){console.error(e);busy(false);setSt('Erro ao exportar: '+(e.message||e)+'. Seu trabalho continua salvo; tente JPG.');schedule()}},30);
 });
 $('close').addEventListener('click',()=>{$('modal').hidden=true});
+
+/* ---------- sessão salva no aparelho (sobrevive a recarregamentos e falta de memória) ---------- */
+const DBN=()=>new Promise((res,rej)=>{const r=indexedDB.open('lensblur',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function dbSet(k,v){const d=await DBN();return new Promise((res,rej)=>{const t=d.transaction('s','readwrite');t.objectStore('s').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+async function dbGet(k){const d=await DBN();return new Promise((res,rej)=>{const r=d.transaction('s').objectStore('s').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+const blobOf=(cv,t,q)=>new Promise(r=>cv.toBlob(r,t,q));
+async function saveImages(){try{await dbSet('img',{o:await blobOf(orig,'image/jpeg',.95),d:await blobOf(gcv,'image/png'),m:mcv?await blobOf(mcv,'image/png'):null})}catch(e){}}
+var svT=0;
+function saveSoon(){clearTimeout(svT);svT=setTimeout(async()=>{if(!gcv)return;try{const q={...P};delete q.before;await dbSet('set',{P:q,strokes})}catch(e){}},800)}
+function setupPreview(){
+ const q=Math.min(1,(MOBILE?800:1000)/Math.max(orig.width,orig.height));pw=Math.round(orig.width*q);ph=Math.round(orig.height*q);
+ const c=document.createElement('canvas');c.width=pw;c.height=ph;const cx=c.getContext('2d',{willReadFrequently:true});
+ cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);
+ view.width=pw;view.height=ph;lv=null;Fp=null;$('empty').hidden=true;view.hidden=false;$('zb').hidden=false;Z=1;layout();
+}
+function syncUI(){
+ document.querySelectorAll('input[data-k]').forEach(el=>{const k=el.dataset.k;if(k in P){el.value=P[k];$('v_'+k).textContent=P[k]}});
+ ['fg','inv','mask','showd','showm','hq'].forEach(k=>{$(k).checked=!!P[k]});
+ document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===P.tool));
+ document.querySelectorAll('#hsltabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===P.hm));
+ drawHSL();view.style.cursor=curCursor();
+}
+async function restore(){
+ try{
+  const im=await dbGet('img');if(!im||!im.o)return;
+  busy(true);setSt('Restaurando sua sessão…');
+  const cv=async b=>{const x=await createImageBitmap(b),c=document.createElement('canvas');c.width=x.width;c.height=x.height;c.getContext('2d').drawImage(x,0,0);return c};
+  orig=await cv(im.o);gcv=await cv(im.d);mcv=im.m?await cv(im.m):null;
+  const st=await dbGet('set');if(st&&st.P){Object.assign(P,st.P);strokes=st.strokes||[]}
+  P.before=false;P.mask=P.showd=P.showm=false;
+  setupPreview();syncUI();refocus(true);render();
+  setSt('Sessão restaurada: suas edições foram recuperadas.');
+ }catch(e){console.error(e)}finally{busy(false)}
+}
+$('hq').checked=P.hq;
+$('hq').addEventListener('change',async e=>{P.hq=e.target.checked;if(!pd)return;busy(true);try{await detect()}catch(err){busy(false);setSt('Falha na '+(err.message||err))}});
+restore();
 </script>
 </body>
 </html>
