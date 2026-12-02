@@ -164,8 +164,45 @@ function schedule(){saveSoon();if(!pend){pend=true;requestAnimationFrame(()=>{pe
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const MOBILE=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
 P.hq=!MOBILE;
-async function timed(label,p){const t0=Date.now(),iv=setInterval(()=>setSt(label+' · '+Math.round((Date.now()-t0)/1000)+' s'),500);try{return await p}finally{clearInterval(iv)}}
+let PVCAP=MOBILE?800:1000;
+async function timed(label,p){const t0=Date.now(),iv=setInterval(()=>setSt(label+(dlTxt!==''?' · baixando modelo '+dlTxt+'%':'')+' · '+Math.round((Date.now()-t0)/1000)+' s'),500);try{return await p}finally{clearInterval(iv)}}
 const race=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('tempo esgotado')),ms))]);
+const free=c=>{c.width=0;c.height=0};
+var dlTxt='';
+const WSRC=`import {pipeline,AutoModel,AutoProcessor,RawImage} from '${LIB}';
+self.onmessage=async e=>{const m=e.data;
+ try{
+  const cb=p=>{if(p.status==='progress')postMessage({type:'prog',p:p.progress})};
+  const pack=r=>({w:r.width,h:r.height,c:r.channels||1,d:new Uint8ClampedArray(r.data)});
+  let outs;
+  if(m.task==='depth'){
+   const est=await pipeline('depth-estimation','${MODEL}',{device:m.dev,progress_callback:cb});
+   if(!m.hq){try{est.processor.image_processor.size={width:392,height:392}}catch(_){}}
+   postMessage({type:'ready'});
+   outs=[];for(const u of m.urls)outs.push(pack((await est(u)).depth));
+  }else{
+   const model=await AutoModel.from_pretrained('briaai/RMBG-1.4',{config:{model_type:'custom'},progress_callback:cb});
+   const proc=await AutoProcessor.from_pretrained('briaai/RMBG-1.4',{config:{do_normalize:true,do_pad:false,do_rescale:true,do_resize:true,image_mean:[.5,.5,.5],feature_extractor_type:'ImageFeatureExtractor',image_std:[1,1,1],resample:2,rescale_factor:.00392156862745098,size:{width:1024,height:1024}}});
+   postMessage({type:'ready'});
+   const img=await RawImage.fromURL(m.url),{pixel_values}=await proc(img),{output}=await model({input:pixel_values});
+   outs=[pack(await RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(img.width,img.height))];
+  }
+  postMessage({type:'done',outs},outs.map(o=>o.d.buffer));
+ }catch(err){postMessage({type:'err',m:String(err&&err.message||err)})}};`;
+function wk(task,msg,ms){ /* roda a IA num worker que é encerrado ao fim: libera toda a memória do modelo */
+ return new Promise((res,rej)=>{
+  let w,t;
+  try{w=new Worker(URL.createObjectURL(new Blob([WSRC],{type:'text/javascript'})),{type:'module'})}
+  catch(e){rej(Object.assign(new Error('worker indisponível'),{nw:1}));return}
+  const kill=err=>{clearTimeout(t);w.terminate();dlTxt='';rej(err)};
+  t=setTimeout(()=>kill(new Error('tempo esgotado ao baixar o modelo')),600000);
+  w.onmessage=e=>{const d=e.data;
+   if(d.type==='prog'){dlTxt=Math.round(d.p);cb({status:'progress',progress:d.p})}
+   else if(d.type==='ready'){dlTxt='';clearTimeout(t);t=setTimeout(()=>kill(new Error('tempo esgotado')),ms)}
+   else if(d.type==='done'){clearTimeout(t);w.terminate();dlTxt='';res(d)}
+   else if(d.type==='err')kill(new Error(d.m))};
+  w.onerror=e=>kill(Object.assign(new Error(e.message||'erro no worker'),{nw:1}));
+  w.postMessage({task,...msg})})}
 async function lib(){if(!TL){try{TL=await import(LIB)}catch(e){throw new Error('etapa 1 (biblioteca em cdn.jsdelivr.net): '+(e.message||e))}}return TL}
 const cb=p=>{if(p.status==='progress')setSt('Baixando modelo de IA… '+Math.round(p.progress)+'% (só na primeira vez)')};
 let estDev='';
@@ -201,27 +238,30 @@ function avgDepth(a,b){ /* a = foto normal, b = foto espelhada (desespelha e faz
  const x=g.getContext('2d'),id=x.createImageData(w,h);
  for(let y=0;y<h;y++)for(let u=0;u<w;u++){const i=y*w+u,v=B?(A[i]+B[y*w+(w-1-u)])/2*255:A[i]*255,p=i*4;id.data[p]=id.data[p+1]=id.data[p+2]=v;id.data[p+3]=255}
  x.putImageData(id,0,0);return g}
+async function depthMain(urls,hq,dev){const m=await getEstimator(dev),o=[];
+ for(const u of urls){const r=(await timed('Analisando a profundidade',m(u))).depth;o.push({w:r.width,h:r.height,c:r.channels||1,d:r.data})}return o}
+async function segMain(url){const T=await lib(),S=await getSeg(),img=await T.RawImage.fromURL(url),{pixel_values}=await S.proc(img),{output}=await S.model({input:pixel_values});
+ const r=await T.RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(img.width,img.height);return{w:r.width,h:r.height,c:r.channels||1,d:r.data}}
 async function detect(){
  setSt('Carregando modelos de IA…');
+ const hq=P.hq,dev0=(navigator.gpu&&!MOBILE)?'webgpu':'wasm';
  const c=document.createElement('canvas');c.width=pw;c.height=ph;c.getContext('2d').putImageData(pd,0,0);
- const url=c.toDataURL('image/jpeg',.92);
- const hq=P.hq,N=hq?3:2,dev0=(navigator.gpu&&!MOBILE)?'webgpu':'wasm';
- const run=(mm,u,l)=>timed(l,mm(u)).then(o=>o.depth);
- let m=await getEstimator(dev0),ra;
- try{ra=await race(run(m,url,'Analisando a profundidade (1/'+N+')'),dev0==='webgpu'?45000:240000)}
+ const url=c.toDataURL('image/jpeg',.92),urls=[url];
+ if(hq){const fc=document.createElement('canvas');fc.width=pw;fc.height=ph;const fx=fc.getContext('2d');fx.translate(pw,0);fx.scale(-1,1);fx.drawImage(c,0,0);urls.push(fc.toDataURL('image/jpeg',.92));free(fc)}
+ free(c);
+ const lab='Analisando a profundidade (1/2)';let outs;
+ try{outs=(await timed(lab,wk('depth',{urls,hq,dev:dev0},dev0==='webgpu'?60000:300000))).outs}
  catch(e){
-  if(dev0!=='webgpu')throw new Error('etapa 2 (análise de profundidade): '+(e.message||e));
-  setSt('GPU lenta neste aparelho. Trocando para o modo compatível…');
-  m=await getEstimator('wasm');ra=await run(m,url,'Analisando a profundidade (modo compatível)')}
- let rb=null;
- if(hq){const fc=document.createElement('canvas');fc.width=pw;fc.height=ph;const fx=fc.getContext('2d');fx.translate(pw,0);fx.scale(-1,1);fx.drawImage(c,0,0);
-  rb=await run(m,fc.toDataURL('image/jpeg',.92),'Analisando a profundidade (2/'+N+')')}
- gcv=avgDepth(ra,rb);mcv=null;
+  if(e.nw)outs=await race(depthMain(urls,hq,dev0),300000);
+  else if(dev0==='webgpu'){setSt('GPU lenta neste aparelho. Trocando para o modo compatível…');outs=(await timed(lab+' (modo compatível)',wk('depth',{urls,hq,dev:'wasm'},300000))).outs}
+  else throw new Error('etapa 2 (análise de profundidade): '+(e.message||e))}
+ const rr=o=>({width:o.w,height:o.h,channels:o.c,data:o.d});
+ gcv=avgDepth(rr(outs[0]),outs[1]?rr(outs[1]):null);mcv=null;outs=null;
  try{
-  const T=await lib(),S=await getSeg();
-  const segRun=async()=>{const img=await T.RawImage.fromURL(url),{pixel_values}=await S.proc(img),{output}=await S.model({input:pixel_values});
-   return toCv(await T.RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(img.width,img.height),false)};
-  mcv=await race(timed('Detectando o assunto ('+N+'/'+N+')',segRun()),MOBILE?180000:240000);
+  let so;
+  try{so=(await timed('Detectando o assunto (2/2)',wk('seg',{url},MOBILE?180000:240000))).outs[0]}
+  catch(e){if(!e.nw)throw e;so=await race(segMain(url),MOBILE?180000:240000)}
+  mcv=toCv({width:so.w,height:so.h,channels:so.c,data:so.d},false);
  }catch(e){console.error(e);setSt('Não consegui detectar o assunto ('+(e.message||e)+'). Usando só a profundidade.');await new Promise(r=>setTimeout(r,3000))}
  setSt('Refinando bordas…');await new Promise(r=>setTimeout(r,20));
  refocus(true);lv=null;setSt('Pronto. O assunto fica nítido; clique na foto para trocar o foco.');render();busy(false);saveImages();saveSoon();
@@ -248,7 +288,7 @@ function grayAt(cv,w,h,inv){
  x.imageSmoothingQuality='high';x.drawImage(cv,0,0,w,h);
  const d=x.getImageData(0,0,w,h).data,o=new Float32Array(w*h);
  for(let i=0;i<o.length;i++)o[i]=inv?1-d[i*4]/255:d[i*4]/255;
- return o;
+ free(c);return o;
 }
 function withStrokes(M0,w,h){ /* aplica os traços do pincel (+/− assunto) sobre a máscara */
  if(!strokes.length)return M0;
@@ -256,11 +296,14 @@ function withStrokes(M0,w,h){ /* aplica os traços do pincel (+/− assunto) sob
  x.fillStyle='rgb(128,128,128)';x.fillRect(0,0,w,h);
  for(const s of strokes){const R=s.z*sz/2,k=s.t==='a'?'255,255,255':'0,0,0';
   for(const[px,py]of s.p){const X=px*w,Y=py*h,g=x.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(${k},1)`);g.addColorStop(.7,`rgba(${k},1)`);g.addColorStop(1,`rgba(${k},0)`);x.fillStyle=g;x.fillRect(X-R,Y-R,2*R,2*R)}}
- const d=x.getImageData(0,0,w,h).data,M=new Float32Array(M0);
+ const d=x.getImageData(0,0,w,h).data,M=new Float32Array(M0);free(c);
  for(let i=0;i<M.length;i++){const v=d[i*4];if(v>129)M[i]+=(1-M[i])*((v-128)/127);else if(v<127)M[i]*=v/128}
  return M;
 }
-function refreshM(){if(Fp)Fp.M=withStrokes(Fp.M0,pw,ph)}
+let dmK='',dmV=null,mVer=0,fVer=0,mDirty=false;
+function refreshM(){mDirty=true}
+function flushM(){if(mDirty&&Fp){Fp.M=withStrokes(Fp.M0,pw,ph);mVer++;mDirty=false}}
+function dmGet(){flushM();const k=[P.fd,P.dof,P.tr,P.pg,P.minb,P.grow,P.fg,mVer,fVer].join('|');if(k!==dmK||!dmV){dmV=blurMap(Fp,P.fd);dmK=k}return dmV}
 function fieldsAt(w,h,src){ /* D = profundidade (perto=1), M = assunto (0..1), ambos refinados */
  const n=w*h,I=new Float32Array(n),m=Math.min(w,h);
  for(let i=0;i<n;i++)I[i]=(.299*src[i*4]+.587*src[i*4+1]+.114*src[i*4+2])/255;
@@ -280,7 +323,7 @@ function pickFocus(F,w,h){ /* auto: profundidade mediana do assunto; manual: pon
  for(let y=Math.max(0,cy-4);y<=Math.min(h-1,cy+4);y++)for(let x=Math.max(0,cx-4);x<=Math.min(w-1,cx+4);x++){s+=D[y*w+x];n++}
  return s/n;
 }
-function refocus(full){if(!gcv)return;if(full||!Fp)Fp=fieldsAt(pw,ph,pd.data);P.fd=pickFocus(Fp,pw,ph)}
+function refocus(full){if(!gcv)return;if(full||!Fp){Fp=fieldsAt(pw,ph,pd.data);fVer++;mDirty=false}flushM();P.fd=pickFocus(Fp,pw,ph)}
 
 /* ---------- desfoque de lente ---------- */
 function bgW(F){const g=P.grow/100*.4,o=new Float32Array(F.M.length);for(let i=0;i<o.length;i++)o[i]=1-sm(.12-g,.5-g,F.M[i]);return o}
@@ -315,14 +358,14 @@ function discBlur(f,src,w,h,R){ /* média num disco circular de raio R (bokeh re
 function upImg(o,W,H,w,h){
  const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(o,W,H),0,0);
  const d=document.createElement('canvas');d.width=w;d.height=h;const x=d.getContext('2d',{willReadFrequently:true});
- x.imageSmoothingQuality='high';x.drawImage(c,0,0,w,h);return x.getImageData(0,0,w,h).data;
+ x.imageSmoothingQuality='high';x.drawImage(c,0,0,w,h);const r=x.getImageData(0,0,w,h).data;free(c);free(d);return r;
 }
 function upGray(a,W,H,w,h){
  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),id=x.createImageData(W,H);
  for(let i=0;i<a.length;i++){const p=i*4;id.data[p]=id.data[p+1]=id.data[p+2]=a[i];id.data[p+3]=255}x.putImageData(id,0,0);
  const d=document.createElement('canvas');d.width=w;d.height=h;const y=d.getContext('2d',{willReadFrequently:true});
  y.imageSmoothingQuality='high';y.drawImage(c,0,0,w,h);const o=y.getImageData(0,0,w,h).data,r=new Uint8Array(w*h);
- for(let i=0;i<r.length;i++)r[i]=o[i*4];return r;
+ for(let i=0;i<r.length;i++)r[i]=o[i*4];free(c);free(d);return r;
 }
 function makeLevels(src,w,h,bw){ /* 4 desfoques de disco crescentes; raios grandes são calculados na metade da resolução */
  const mx=P.blur/100*.035*Math.min(w,h)*2;
@@ -401,7 +444,7 @@ function render(){
  if(!gcv||!Fp){vctx.putImageData(pd,0,0);return}
  const k=P.blur+'|'+P.bokeh+'|'+P.grow;
  if(k!==lvKey||!lv){lv=makeLevels(pd.data,pw,ph,mcv?bgW(Fp):null);lvKey=k}
- const vis=P.showd?Fp.D:P.showm?Fp.M:null,c=compose(lv,blurMap(Fp,P.fd),vis,pw,ph,P.mask);
+ const vis=P.showd?Fp.D:P.showm?Fp.M:null,c=compose(lv,dmGet(),vis,pw,ph,P.mask);
  vctx.putImageData(vis?c:detail(c,pw,ph),0,0);
  if(P.tool!=='focus')return;
  const x=P.fx*pw,y=P.fy*ph,q=1/(Z*FS);vctx.lineWidth=3*q;vctx.strokeStyle='rgba(0,0,0,.6)';vctx.beginPath();vctx.arc(x,y,11*q,0,7);vctx.stroke();
@@ -410,14 +453,14 @@ function render(){
 
 /* ---------- carregar / interação / exportar ---------- */
 async function load(f){
- if(!f)return;
+ if(!f)return;PVCAP=MOBILE?800:1000;
  try{
   const bm=await createImageBitmap(f),s=Math.min(1,(MOBILE?1800:2400)/Math.max(bm.width,bm.height));
   orig=document.createElement('canvas');orig.width=Math.round(bm.width*s);orig.height=Math.round(bm.height*s);
-  const ox=orig.getContext('2d',{willReadFrequently:true});ox.imageSmoothingQuality='high';ox.drawImage(bm,0,0,orig.width,orig.height);
-  const q=Math.min(1,(MOBILE?800:1000)/Math.max(orig.width,orig.height));pw=Math.round(orig.width*q);ph=Math.round(orig.height*q);
+  const ox=orig.getContext('2d',{willReadFrequently:true});ox.imageSmoothingQuality='high';ox.drawImage(bm,0,0,orig.width,orig.height);bm.close&&bm.close();
+  const q=Math.min(1,PVCAP/Math.max(orig.width,orig.height));pw=Math.round(orig.width*q);ph=Math.round(orig.height*q);
   const c=document.createElement('canvas');c.width=pw;c.height=ph;const cx=c.getContext('2d',{willReadFrequently:true});
-  cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);
+  cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);free(c);
   view.width=pw;view.height=ph;gcv=null;mcv=null;Fp=null;lv=null;strokes=[];P.fm=false;P.fx=P.fy=.5;
   $('empty').hidden=true;view.hidden=false;$('zb').hidden=false;Z=1;layout();render();
  }catch(e){alert('Não foi possível abrir esta imagem.');return}
@@ -523,13 +566,15 @@ const DBN=()=>new Promise((res,rej)=>{const r=indexedDB.open('lensblur',1);r.onu
 async function dbSet(k,v){const d=await DBN();return new Promise((res,rej)=>{const t=d.transaction('s','readwrite');t.objectStore('s').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
 async function dbGet(k){const d=await DBN();return new Promise((res,rej)=>{const r=d.transaction('s').objectStore('s').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 const blobOf=(cv,t,q)=>new Promise(r=>cv.toBlob(r,t,q));
-async function saveImages(){try{await dbSet('img',{o:await blobOf(orig,'image/jpeg',.95),d:await blobOf(gcv,'image/png'),m:mcv?await blobOf(mcv,'image/png'):null})}catch(e){}}
+async function saveImages(){try{const ab=async b=>b?await b.arrayBuffer():null;await dbSet('img',{o:await ab(await blobOf(orig,'image/jpeg',.95)),d:await ab(await blobOf(gcv,'image/png')),m:mcv?await ab(await blobOf(mcv,'image/png')):null,v:2})}catch(e){}}
 var svT=0;
-function saveSoon(){clearTimeout(svT);svT=setTimeout(async()=>{if(!gcv)return;try{const q={...P};delete q.before;await dbSet('set',{P:q,strokes})}catch(e){}},800)}
+async function saveSet(){try{const q={...P};delete q.before;await dbSet('set',{P:q,strokes})}catch(e){}}
+function saveSoon(){clearTimeout(svT);svT=setTimeout(()=>{if(gcv)saveSet()},800)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&gcv)saveSet()});
 function setupPreview(){
- const q=Math.min(1,(MOBILE?800:1000)/Math.max(orig.width,orig.height));pw=Math.round(orig.width*q);ph=Math.round(orig.height*q);
+ const q=Math.min(1,PVCAP/Math.max(orig.width,orig.height));pw=Math.round(orig.width*q);ph=Math.round(orig.height*q);
  const c=document.createElement('canvas');c.width=pw;c.height=ph;const cx=c.getContext('2d',{willReadFrequently:true});
- cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);
+ cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);free(c);
  view.width=pw;view.height=ph;lv=null;Fp=null;$('empty').hidden=true;view.hidden=false;$('zb').hidden=false;Z=1;layout();
 }
 function syncUI(){
@@ -539,21 +584,31 @@ function syncUI(){
  document.querySelectorAll('#hsltabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===P.hm));
  drawHSL();view.style.cursor=curCursor();
 }
-async function restore(){
+async function restore(light){
+ try{localStorage.setItem('lb_boot','1')}catch(e){}
  try{
   const im=await dbGet('img');if(!im||!im.o)return;
-  busy(true);setSt('Restaurando sua sessão…');
-  const cv=async b=>{const x=await createImageBitmap(b),c=document.createElement('canvas');c.width=x.width;c.height=x.height;c.getContext('2d').drawImage(x,0,0);return c};
-  orig=await cv(im.o);gcv=await cv(im.d);mcv=im.m?await cv(im.m):null;
+  busy(true);setSt('Restaurando sua sessão…');PVCAP=light?560:(MOBILE?800:1000);
+  const toB=(v,t)=>v instanceof Blob?v:new Blob([v],{type:t});
+  const cv=async b=>{const x=await createImageBitmap(b),c=document.createElement('canvas');c.width=x.width;c.height=x.height;c.getContext('2d').drawImage(x,0,0);x.close&&x.close();return c};
+  orig=await cv(toB(im.o,'image/jpeg'));gcv=await cv(toB(im.d,'image/png'));mcv=im.m?await cv(toB(im.m,'image/png')):null;
   const st=await dbGet('set');if(st&&st.P){Object.assign(P,st.P);strokes=st.strokes||[]}
   P.before=false;P.mask=P.showd=P.showm=false;
   setupPreview();syncUI();refocus(true);render();
   setSt('Sessão restaurada: suas edições foram recuperadas.');
- }catch(e){console.error(e)}finally{busy(false)}
+ }catch(e){console.error(e);orig=gcv=mcv=pd=null;Fp=null;view.hidden=true;$('zb').hidden=true;$('empty').hidden=false;setSt('Não foi possível restaurar a sessão anterior. Abra a foto novamente.')}
+ finally{busy(false);try{localStorage.removeItem('lb_boot')}catch(e){}}
+}
+function autoRestore(){
+ let crashed=false;try{crashed=!!localStorage.getItem('lb_boot')}catch(e){}
+ if(!crashed){restore(false);return}
+ try{localStorage.removeItem('lb_boot')}catch(e){}
+ $('empty').innerHTML='<p><b>A página fechou antes de terminar.</b><br>Sua edição anterior está salva.</p><button class="pri" id="rb">Restaurar sessão (modo leve)</button>';
+ $('rb').addEventListener('click',()=>restore(true));
 }
 $('hq').checked=P.hq;
 $('hq').addEventListener('change',async e=>{P.hq=e.target.checked;if(!pd)return;busy(true);try{await detect()}catch(err){busy(false);setSt('Falha na '+(err.message||err))}});
-restore();
+autoRestore();
 </script>
 </body>
 </html>
