@@ -66,6 +66,13 @@ input[type=range].g::-webkit-slider-runnable-track{background:transparent;height
 input[type=range].g::-moz-range-track{background:transparent;height:4px}
 input[type=range].g::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:var(--panel);border:3px solid var(--mut)}
 input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--panel);border:3px solid var(--mut)}
+#llist{margin:8px 0 12px}
+.li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:var(--bg)}
+.li.on{border-color:var(--acc)}.li span{flex:1}.li b{color:var(--mut);font-weight:500;font-size:12px}
+.li input{width:20px;height:20px}
+#edt{flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 14px;font-size:12px;color:var(--acc)}
+#edt button{padding:2px 8px;font-size:12px}
+#ladd{padding:8px 12px}
 #zb{position:absolute;left:12px;bottom:12px;display:flex;gap:4px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;z-index:2}
 #zb button{padding:4px 10px}#zb span{min-width:48px;text-align:center;font-size:12px;color:var(--mut)}
 @supports(height:100dvh){.app{height:100dvh}}
@@ -85,6 +92,7 @@ input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;b
   </main>
   <aside class="panel">
   <div id="st" class="hint">Abra uma foto para começar.</div>
+  <div id="edt" hidden></div>
   <div class="panes" id="panes">
     <section class="pane on" id="p_adj"><div id="adj"></div></section>
     <section class="pane" id="p_hsl">
@@ -113,12 +121,29 @@ input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;b
       <label class="ck"><input type="checkbox" id="showm"> Ver assunto detectado</label>
     </section>
     <section class="pane" id="p_fx"><div id="fx"></div></section>
+    <section class="pane" id="p_lay">
+      <div class="hh"><span>Camadas</span><button id="ladd">+ Nova camada</button></div>
+      <div class="hint">Cada camada tem seus próprios ajustes e uma máscara: o efeito só vale onde você pintar.</div>
+      <div id="llist"></div>
+      <div id="lctl" hidden>
+        <button id="ledit" class="pri" style="width:100%;margin:4px 0 12px">Editar ajustes e cores desta camada</button>
+        <h2>Máscara</h2>
+        <div class="row tools" id="ltools"><button data-tool="ladd">Pincel +</button><button data-tool="lsub">Apagar</button><button data-tool="pan">Mover</button></div>
+        <div id="lt"></div>
+        <div class="row"><button id="lall">Tudo</button><button id="lsubj">Assunto</button><button id="lbg">Fundo</button><button id="lclr">Limpar</button></div>
+        <div class="row"><button id="lundo">Desfazer traço</button></div>
+        <label class="ck"><input type="checkbox" id="linv"> Inverter máscara</label>
+        <label class="ck"><input type="checkbox" id="lshow"> Mostrar máscara (vermelho)</label>
+        <label class="sl"><span>Opacidade da camada<b id="lop_v">100</b></span><input type="range" id="lop" min="0" max="100" value="100"></label>
+        <div class="row"><button id="ldup">Duplicar</button><button id="ldel">Excluir</button></div>
+      </div>
+    </section>
     <section class="pane" id="p_exp">
       <div class="row"><select id="fmt"><option value="jpg">JPG</option><option value="png">PNG</option></select><button id="exp_btn" class="pri">Exportar</button></div>
       <div class="hint">Salva em resolução total (até 2400 px no lado maior no computador e 1800 px no celular) com todos os ajustes e o desfoque aplicados. O resultado abre numa janela: no celular use “Salvar / Compartilhar” para enviar direto à galeria.</div>
     </section>
   </div>
-  <nav id="tabbar"><button data-tab="adj" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Ajustes</span></button><button data-tab="hsl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="8.2" r="1.5"/><circle cx="8.6" cy="14" r="1.5"/><circle cx="15.4" cy="14" r="1.5"/></svg><span>Cor (HSL)</span></button><button data-tab="blur"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5" stroke-dasharray="2.6 2.6"/></svg><span>Desfoque</span></button><button data-tab="fx"><svg viewBox="0 0 24 24"><path d="M11 4l1.8 4.6L17.5 10l-4.7 1.4L11 16l-1.8-4.6L4.5 10l4.7-1.4z"/><path d="M18 15.5l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z"/></svg><span>Efeitos</span></button><button data-tab="exp"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v5h14v-5"/></svg><span>Exportar</span></button></nav>
+  <nav id="tabbar"><button data-tab="adj" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Ajustes</span></button><button data-tab="hsl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="8.2" r="1.5"/><circle cx="8.6" cy="14" r="1.5"/><circle cx="15.4" cy="14" r="1.5"/></svg><span>Cor (HSL)</span></button><button data-tab="blur"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5" stroke-dasharray="2.6 2.6"/></svg><span>Desfoque</span></button><button data-tab="fx"><svg viewBox="0 0 24 24"><path d="M11 4l1.8 4.6L17.5 10l-4.7 1.4L11 16l-1.8-4.6L4.5 10l4.7-1.4z"/><path d="M18 15.5l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z"/></svg><span>Efeitos</span></button><button data-tab="lay"><svg viewBox="0 0 24 24"><path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg><span>Camadas</span></button><button data-tab="exp"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v5h14v-5"/></svg><span>Exportar</span></button></nav>
 </aside>
 </div>
 
@@ -133,15 +158,17 @@ input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;b
 const MODEL='onnx-community/depth-anything-v2-small';
 const LIB='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
 const $=id=>document.getElementById(id);
-const P={hb:0,hl:0,sh:0,wt:0,bk:0,shp:0,nr:0,dof:8,tr:40,grow:0,hq:true,blur:15,bokeh:20,pg:60,vib:0,before:false,exp:0,con:0,sat:0,tmp:0,fg:false,inv:false,mask:false,showd:false,showm:false,fm:false,fx:.5,fy:.5,fd:.5,minb:5,brush:30,tool:'focus',clar:0,tex:0,vig:0,vmid:50,hm:'h',hsl:{h:Array(8).fill(0),s:Array(8).fill(0),l:Array(8).fill(0)}};
+const P={lbrush:30,lmask:false,hb:0,hl:0,sh:0,wt:0,bk:0,shp:0,nr:0,dof:8,tr:40,grow:0,hq:true,blur:15,bokeh:20,pg:60,vib:0,before:false,exp:0,con:0,sat:0,tmp:0,fg:false,inv:false,mask:false,showd:false,showm:false,fm:false,fx:.5,fy:.5,fd:.5,minb:5,brush:30,tool:'focus',clar:0,tex:0,vig:0,vmid:50,hm:'h',hsl:{h:Array(8).fill(0),s:Array(8).fill(0),l:Array(8).fill(0)}};
+let layers=[],curL=null,curTab='adj',lcount=0; /* camadas: declaradas cedo porque o HSL as usa ao abrir */
 const SL={
  dep:[['dof','Zona nítida (profundidade de campo)',0,100],['tr','Suavidade da transição',0,100],['pg','Progressão perto → longe',0,100],['minb','Desfoque mínimo do fundo',0,100],['grow','Borda do assunto (contrair / expandir)',-50,50]],
  len:[['blur','Intensidade do desfoque',0,100],['bokeh','Brilho do bokeh',0,100]],
  adj:[['exp','Exposição',-100,100],['con','Contraste',-100,100],['hl','Realces',-100,100],['sh','Sombras',-100,100],['wt','Brancos',-100,100],['bk','Pretos',-100,100],['tmp','Temperatura',-100,100],['vib','Vibração',-100,100],['sat','Saturação',-100,100]],
+ lt:[['lbrush','Tamanho do pincel',3,100]],
  tl:[['brush','Tamanho do pincel',3,100]],
  fx:[['clar','Clareza',-100,100],['tex','Textura',-100,100],['shp','Nitidez',0,100],['nr','Ruído (redução)',0,100],['vig','Vinheta',-100,100],['vmid','Ponto central da vinheta',0,100]]};
 for(const g in SL)$(g).innerHTML=SL[g].map(([k,l,a,b])=>`<label class="sl"><span>${l}<b id="v_${k}">${P[k]}</b></span><input type="range" min="${a}" max="${b}" value="${P[k]}" data-k="${k}"></label>`).join('');
-document.querySelectorAll('input[data-k]').forEach(el=>el.addEventListener('input',()=>{P[el.dataset.k]=+el.value;$('v_'+el.dataset.k).textContent=el.value;markDraft();schedule()}));
+document.querySelectorAll('input[data-k]').forEach(el=>el.addEventListener('input',()=>{tgt(el.dataset.k)[el.dataset.k]=+el.value;$('v_'+el.dataset.k).textContent=el.value;markDraft();schedule()}));
 ['fg','inv','mask','showd','showm'].forEach(k=>$(k).addEventListener('change',e=>{P[k]=e.target.checked;if(k==='inv')refocus(true);schedule()}));
 $('autof').addEventListener('click',()=>{P.fm=false;refocus(false);schedule()});
 const bf=v=>{if(P.before!==v){P.before=v;render()}};
@@ -159,10 +186,10 @@ const fmtv=v=>v>0?'+ '+v:v<0?'− '+(-v):'0';
 function drawHSL(){
  const i=P.hb;
  $('hdots').innerHTML=BANDS.map((b,k)=>`<button class="dotb${k===i?' on':''}" data-b="${k}" style="--c:${b[1]}" aria-label="${b[0]}"></button>`).join('');
- $('hsl').innerHTML=[['h','Matiz'],['s','Saturação'],['l','Luminância']].map(([m,lab])=>`<label class="sl hs"><span><em style="font-style:normal">${lab}</em><b id="hv${m}">${fmtv(P.hsl[m][i])}</b></span><input class="g" style="--g:${grad(m,BH[i])}" type="range" min="-100" max="100" value="${P.hsl[m][i]}" data-hm="${m}"></label>`).join('');
+ $('hsl').innerHTML=[['h','Matiz'],['s','Saturação'],['l','Luminância']].map(([m,lab])=>`<label class="sl hs"><span><em style="font-style:normal">${lab}</em><b id="hv${m}">${fmtv(tp().hsl[m][i])}</b></span><input class="g" style="--g:${grad(m,BH[i])}" type="range" min="-100" max="100" value="${tp().hsl[m][i]}" data-hm="${m}"></label>`).join('');
  document.querySelectorAll('.dotb').forEach(b=>b.addEventListener('click',()=>{P.hb=+b.dataset.b;drawHSL()}));
  document.querySelectorAll('input[data-hm]').forEach(el=>{
-  el.addEventListener('input',()=>{const m=el.dataset.hm;P.hsl[m][P.hb]=+el.value;$('hv'+m).textContent=fmtv(+el.value);markDraft();schedule()});
+  el.addEventListener('input',()=>{const m=el.dataset.hm;tp().hsl[m][P.hb]=+el.value;$('hv'+m).textContent=fmtv(+el.value);markDraft();schedule()});
   el.addEventListener('dblclick',()=>{el.value=0;el.dispatchEvent(new Event('input'))})});
 }
 function pickColor(e){ /* toque na foto: seleciona a faixa de cor do pixel tocado */
@@ -177,8 +204,11 @@ drawHSL();
 $('hpick').addEventListener('click',()=>{P.pick=!P.pick;$('hpick').classList.toggle('on',P.pick);setSt(P.pick?'Toque na foto para escolher a cor.':'')});
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('#tabbar button').forEach(x=>x.classList.toggle('on',x===b));
- document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p_'+b.dataset.tab));$('panes').scrollTop=0}));
-document.querySelectorAll('#tools button').forEach(b=>b.addEventListener('click',()=>{P.tool=b.dataset.tool;document.querySelectorAll('#tools button').forEach(x=>x.classList.toggle('on',x===b));view.style.cursor=curCursor();hideBC();schedule()}));
+ document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p_'+b.dataset.tab));$('panes').scrollTop=0;curTab=b.dataset.tab;
+ if((P.tool==='ladd'||P.tool==='lsub')&&curTab!=='lay'){P.tool='focus';toolUI()}
+ if(curTab==='lay')drawLayers();updEdt();schedule()}));
+function toolUI(){document.querySelectorAll('#tools button,#ltools button').forEach(x=>x.classList.toggle('on',x.dataset.tool===P.tool));view.style.cursor=curCursor();hideBC()}
+document.querySelectorAll('#tools button,#ltools button').forEach(b=>b.addEventListener('click',()=>{P.tool=b.dataset.tool;toolUI();schedule()}));
 $('undo').addEventListener('click',()=>{strokes.pop();refreshM();lv=null;refocus(false);schedule()});
 $('clear').addEventListener('click',()=>{strokes=[];refreshM();lv=null;refocus(false);schedule()});
 const setSt=t=>{$('st').textContent=t;$('ldt').textContent=t};
@@ -325,16 +355,17 @@ function grayAt(cv,w,h,inv){
  for(let i=0;i<o.length;i++)o[i]=inv?1-d[i*4]/255:d[i*4]/255;
  free(c);return o;
 }
-function withStrokes(M0,w,h){ /* aplica os traços do pincel (+/− assunto) sobre a máscara */
- if(!strokes.length)return M0;
+function applyStrokes(M0,w,h,list){ /* aplica os traços do pincel (+/− assunto) sobre a máscara */
+ if(!list.length)return M0;
  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true}),sz=Math.min(w,h);
  x.fillStyle='rgb(128,128,128)';x.fillRect(0,0,w,h);
- for(const s of strokes){const R=s.z*sz/2,k=s.t==='a'?'255,255,255':'0,0,0';
+ for(const s of list){const R=s.z*sz/2,k=s.t==='a'?'255,255,255':'0,0,0';
   for(const[px,py]of s.p){const X=px*w,Y=py*h,g=x.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(${k},1)`);g.addColorStop(.7,`rgba(${k},1)`);g.addColorStop(1,`rgba(${k},0)`);x.fillStyle=g;x.fillRect(X-R,Y-R,2*R,2*R)}}
  const d=x.getImageData(0,0,w,h).data,M=new Float32Array(M0);free(c);
  for(let i=0;i<M.length;i++){const v=d[i*4];if(v>129)M[i]+=(1-M[i])*((v-128)/127);else if(v<127)M[i]*=v/128}
  return M;
 }
+function withStrokes(M0,w,h){return applyStrokes(M0,w,h,strokes)}
 let dmK='',dmV=null,mVer=0,fVer=0,mDirty=false;
 function refreshM(){mDirty=true}
 function flushM(){if(mDirty&&Fp){Fp.M=withStrokes(Fp.M0,pw,ph);mVer++;mDirty=false}}
@@ -498,12 +529,70 @@ function finish(src,dd,dm,w,h,mask){ /* último passo (por pixel): exposição, 
   if(++x===w){x=0;y++}}
  return out;
 }
-function pipeline(lv,dm,w,h,C,mask){ /* cada etapa é guardada em cache e só refeita quando seus controles mudam */
+const LK=['exp','con','hl','sh','wt','bk','tmp','vib','sat'],A=new Float32Array(3);
+function tp(){return curL?curL.adj:P}
+function tgt(k){return(curL&&LK.includes(k))?curL.adj:P}
+function newLayer(name){const adj={};LK.forEach(k=>adj[k]=0);adj.hsl={h:Array(8).fill(0),s:Array(8).fill(0),l:Array(8).fill(0)};
+ return{name,vis:true,op:100,fill:'none',inv:false,strokes:[],sv:0,adj}}
+function hasAdj(a){return LK.some(k=>a[k])||[...a.hsl.h,...a.hsl.s,...a.hsl.l].some(v=>v)}
+function makeAdj(Q){ /* mesmos ajustes por pixel da imagem base, para uma camada */
+ const ex=Math.pow(2,Q.exp/60),cf=1+Q.con/100,sa=1+Q.sat/100,tm=Q.tmp*.3,vb=Q.vib/100,th=Q.hl/100*.35,ts=Q.sh/100*.35,tw=Q.wt/100*.25,tb=Q.bk/100*.25,
+  ton=!!(th||ts||tw||tb),H=Q.hsl,hon=[...H.h,...H.s,...H.l].some(v=>v);let LUT=null;
+ if(ton){LUT=new Float32Array(256);for(let i=0;i<256;i++){const y=i/255;LUT[i]=(th*sm(.4,1,y)+ts*sm(.6,0,y)+tw*sm(.72,1,y)+tb*sm(.3,0,y))*178}}
+ return(r,g,bl)=>{
+  r=(r*ex-128)*cf+128+tm;g=(g*ex-128)*cf+128;bl=(bl*ex-128)*cf+128-tm;
+  if(ton){const yy=(.299*r+.587*g+.114*bl)/255,a=LUT[yy<=0?0:yy>=1?255:(yy*255)|0];r+=a;g+=a;bl+=a}
+  const l=.299*r+.587*g+.114*bl;r=l+(r-l)*sa;g=l+(g-l)*sa;bl=l+(bl-l)*sa;
+  if(vb){const mx=Math.min(255,Math.max(r,g,bl)),mn=Math.max(0,Math.min(r,g,bl)),sat=mx>1?Math.min(1,Math.max(0,(mx-mn)/mx)):0;let k;
+   if(vb>0){let sk=1;if(r>=g&&g>=bl&&mx>mn){const q=(g-bl)/(mx-mn);if(q>.12&&q<.75)sk=.45}k=1+vb*(1-sat)*(1-sat)*sk}else k=1+vb*(.3+.7*sat);
+   const l2=.299*r+.587*g+.114*bl;r=l2+(r-l2)*k;g=l2+(g-l2)*k;bl=l2+(bl-l2)*k}
+  if(hon){r=r<0?0:r>255?255:r;g=g<0?0:g>255?255:g;bl=bl<0?0:bl>255?255:bl;hsl(r,g,bl,H);r=T[0];g=T[1];bl=T[2]}
+  A[0]=r;A[1]=g;A[2]=bl}}
+function subjOf(M){const g=P.grow/100*.4,o=new Float32Array(M.length);for(let i=0;i<o.length;i++)o[i]=sm(.12-g,.5-g,M[i]);return o}
+function maskFor(L,w,h,S,sk,nc){ /* máscara da camada na resolução pedida: preenchimento + traços (+ inversão) */
+ const k=w+'x'+h+'|'+sk+'|'+L.fill+'|'+L.inv+'|'+L.strokes.length+'|'+L.sv;
+ if(!nc&&L._c&&L._c.k===k)return L._c.m;
+ const n=w*h;let M=new Float32Array(n);
+ if(L.fill==='all')M.fill(1);else if(L.fill==='subj'){if(S)M.set(S)}else if(L.fill==='bg'){if(S){for(let i=0;i<n;i++)M[i]=1-S[i]}else M.fill(1)}
+ if(L.strokes.length)M=applyStrokes(M,w,h,L.strokes);
+ if(L.inv)for(let i=0;i<n;i++)M[i]=1-M[i];
+ if(!nc)L._c={k,m:M};return M}
+function applyLayers(out,w,h,S,sk,ov,nc){
+ const o=out.data,n=w*h;
+ for(const L of layers){if(!L.vis||!hasAdj(L.adj))continue;
+  const m=maskFor(L,w,h,S,sk,nc),f=makeAdj(L.adj),op=L.op/100;
+  for(let i=0,p=0;i<n;i++,p+=4){const a=m[i]*op;if(a<.004)continue;f(o[p],o[p+1],o[p+2]);o[p]+=(A[0]-o[p])*a;o[p+1]+=(A[1]-o[p+1])*a;o[p+2]+=(A[2]-o[p+2])*a}}
+ if(ov&&curL&&(P.lmask||P.tool==='ladd'||P.tool==='lsub')){const m=maskFor(curL,w,h,S,sk,nc);
+  for(let i=0,p=0;i<n;i++,p+=4){const q=.5*m[i];if(q>.004){o[p]=o[p]*(1-q)+255*q;o[p+1]*=1-q;o[p+2]*=1-q}}}
+ return out}
+function syncSliders(){document.querySelectorAll('input[data-k]').forEach(el=>{const k=el.dataset.k,v=tgt(k)[k];if(v!==undefined){el.value=v;$('v_'+k).textContent=v}})}
+function updEdt(){const e=$('edt');
+ if(!curL){e.hidden=true;return}
+ if(curTab==='adj'||curTab==='hsl'){e.hidden=false;e.innerHTML='<span>Editando: '+curL.name+' (só onde foi pintado)</span><button id="eb">Imagem inteira</button>'}
+ else if(curTab==='fx'||curTab==='blur'){e.hidden=false;e.innerHTML='<span>Estes controles valem para a imagem toda.</span>'}
+ else e.hidden=true;
+ const b=$('eb');if(b)b.onclick=()=>{curL=null;afterSel()}}
+function afterSel(){syncSliders();drawHSL();drawLayers();updEdt();schedule()}
+function drawLayers(){
+ $('llist').innerHTML='<div class="li'+(curL?'':' on')+'" data-i="-1"><span>Imagem inteira</span><b>base</b></div>'+layers.map((L,i)=>`<div class="li${L===curL?' on':''}" data-i="${i}"><input type="checkbox" class="lvis" ${L.vis?'checked':''} aria-label="Mostrar"><span>${L.name}</span><b>${L.op}%</b></div>`).join('');
+ document.querySelectorAll('#llist .li').forEach(d=>d.addEventListener('click',e=>{const i=+d.dataset.i;
+  if(e.target.classList.contains('lvis')){layers[i].vis=e.target.checked;schedule();return}
+  curL=i<0?null:layers[i];afterSel()}));
+ $('lctl').hidden=!curL;
+ if(curL){$('lop').value=curL.op;$('lop_v').textContent=curL.op;$('linv').checked=curL.inv}
+ $('lshow').checked=!!P.lmask}
+function pipeline(lv,dm,w,h,C,mask,ctx){ /* cada etapa é guardada em cache e só refeita quando seus controles mudam */
  if(C.lv!==lv||C.dm!==dm){C.base=blend(lv,dm,w,h);C.lv=lv;C.dm=dm;C.bn=null;C.dd=undefined}
  if(!C.bn||C.kn!==P.nr){C.bn=P.nr?denoiseRGBA(C.base,w,h):C.base;C.kn=P.nr;C.dd=undefined}
  const kd=P.clar+'|'+P.tex+'|'+P.shp;
  if(C.dd===undefined||C.kd!==kd){C.dd=detailField(C.bn,w,h,dm);C.kd=kd}
- return finish(C.bn,C.dd,dm,w,h,mask);
+ const fk=[P.exp,P.con,P.sat,P.tmp,P.vib,P.hl,P.sh,P.wt,P.bk,P.vig,P.vmid,P.hsl.h.join(),P.hsl.s.join(),P.hsl.l.join(),mask?1:0].join('|');
+ if(!C.fin||C.fk!==fk||C.fb!==C.bn||C.fd!==C.dd||C.fm!==dm){C.fin=finish(C.bn,C.dd,dm,w,h,mask);C.fk=fk;C.fb=C.bn;C.fd=C.dd;C.fm=dm}
+ const painting=ctx&&ctx.ov&&curL&&(P.lmask||P.tool==='ladd'||P.tool==='lsub');
+ if(!painting&&!layers.some(L=>L.vis&&hasAdj(L.adj)))return C.fin;
+ let S=null;if(ctx){if(ctx.S)S=ctx.S;else if(ctx.M){if(C.sjk!==ctx.sk){C.sj=subjOf(ctx.M);C.sjk=ctx.sk}S=C.sj}}
+ const out=new ImageData(w,h);out.data.set(C.fin.data);
+ return applyLayers(out,w,h,S,ctx?ctx.sk:'',ctx&&ctx.ov,ctx&&ctx.nc);
 }
 
 
@@ -518,7 +607,7 @@ function renderDraft(){ /* prévia rápida: metade da resolução (¼ dos pixels
  if(!lv2||lv2K!==lk){lv2=makeLevels(src2.s,src2.W,src2.H,mcv?bgW(Fd):null);lv2K=lk}
  const dk=[P.fd,P.dof,P.tr,P.pg,P.minb,P.grow,P.fg,fk].join('|');
  if(!dm2||dm2K!==dk){dm2=blurMap(Fd,P.fd);dm2K=dk}
- const c=pipeline(lv2,dm2,src2.W,src2.H,C2,P.mask);
+ const c=pipeline(lv2,dm2,src2.W,src2.H,C2,P.mask,{M:Fd.M,sk:Fd.k+'|'+P.grow,ov:true});
  if(!dcv)dcv=document.createElement('canvas');
  if(dcv.width!==src2.W||dcv.height!==src2.H){dcv.width=src2.W;dcv.height=src2.H}
  dcv.getContext('2d').putImageData(c,0,0);vctx.drawImage(dcv,0,0,pw,ph);drawRing();
@@ -531,7 +620,7 @@ function render(){
  const k=P.blur+'|'+P.bokeh+'|'+P.grow;
  if(k!==lvKey||!lv){lv=makeLevels(pd.data,pw,ph,mcv?bgW(Fp):null);lvKey=k}
  const dm=dmGet(),vis=P.showd?Fp.D:P.showm?Fp.M:null;
- vctx.putImageData(vis?visImg(vis,pw,ph):pipeline(lv,dm,pw,ph,C1,P.mask),0,0);
+ vctx.putImageData(vis?visImg(vis,pw,ph):pipeline(lv,dm,pw,ph,C1,P.mask,{M:Fp.M,sk:fVer+'|'+mVer+'|'+P.grow,ov:true}),0,0);
  drawRing();
 }
 function drawRing(){
@@ -550,7 +639,7 @@ async function load(f){
   const q=Math.min(1,PVCAP/Math.max(orig.width,orig.height));pw=Math.round(orig.width*q);ph=Math.round(orig.height*q);
   const c=document.createElement('canvas');c.width=pw;c.height=ph;const cx=c.getContext('2d',{willReadFrequently:true});
   cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);free(c);
-  view.width=pw;view.height=ph;src2=null;Fd=null;gcv=null;mcv=null;Fp=null;lv=null;strokes=[];P.fm=false;P.fx=P.fy=.5;
+  view.width=pw;view.height=ph;src2=null;Fd=null;gcv=null;mcv=null;Fp=null;lv=null;strokes=[];layers=[];curL=null;lcount=0;drawLayers();updEdt();syncSliders();P.fm=false;P.fx=P.fy=.5;
   $('empty').hidden=true;view.hidden=false;$('zb').hidden=$('cmp').hidden=false;Z=1;layout();render();
  }catch(e){alert('Não foi possível abrir esta imagem.');return}
  busy(true);try{await detect()}
@@ -578,19 +667,19 @@ addEventListener('keydown',e=>{if(e.code==='Space'&&!typing(e)){space=true;e.pre
 addEventListener('keyup',e=>{if(e.code==='Space')space=false});
 
 let drag=false,cur=null,pan=null,pinch=null,bct=0;const ptrs=new Map();
-const bc=$('bc'),isBr=()=>P.tool==='add'||P.tool==='sub',hideBC=()=>{bc.style.display='none'};
+const bc=$('bc'),isL=()=>P.tool==='ladd'||P.tool==='lsub',isBr=()=>P.tool==='add'||P.tool==='sub'||isL(),hideBC=()=>{bc.style.display='none'};
 const curCursor=()=>P.tool==='pan'?'grab':isBr()?'none':(Z>1?'grab':'crosshair');
 const pos=e=>{const r=view.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]};
 function setFocusAt(e){const[x,y]=pos(e);P.fx=x;P.fy=y;P.fm=true;refocus(false);schedule()}
 function drawBC(x,y){ /* círculo = alcance real do pincel (diâmetro = brush/100 × 30% do lado menor, × zoom) */
- const d=P.brush/100*.3*Math.min(pw,ph)*FS*Z;bc.className=P.tool==='sub'?'sub':'add';
+ const d=(isL()?P.lbrush:P.brush)/100*.3*Math.min(pw,ph)*FS*Z;bc.className=(P.tool==='sub'||P.tool==='lsub')?'sub':'add';
  bc.style.cssText=`display:block;width:${d}px;height:${d}px;left:${x}px;top:${y}px`}
 function showBC(e){if(!pd||!isBr()||pan||pinch){hideBC();return}const r=stg.getBoundingClientRect();drawBC(e.clientX-r.left,e.clientY-r.top)}
 document.querySelector('input[data-k="brush"]').addEventListener('input',()=>{if(!pd)return;const r=stg.getBoundingClientRect();drawBC(r.width/2,r.height/2);clearTimeout(bct);bct=setTimeout(hideBC,900)});
 view.addEventListener('pointerdown',e=>{
  if(!pd)return;view.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);
  if(ptrs.size===2){ /* 2 dedos: zoom + mover; desfaz o toque inicial do pincel */
-  if(drag&&cur&&isBr()&&cur.p.length<4){strokes.pop();refreshM();lv=null;schedule()}
+  if(drag&&cur&&isBr()&&cur.p.length<4){if(isL()){if(curL){curL.strokes.pop();curL.sv++}schedule()}else{strokes.pop();refreshM();lv=null;schedule()}}
   drag=false;pan=null;hideBC();const[a,b]=[...ptrs.values()];
   pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2};return}
  if(P.pick&&e.button===0){pickColor(e);return}
@@ -599,6 +688,8 @@ view.addEventListener('pointerdown',e=>{
  if(!gcv)return;
  drag=true;const[x,y]=pos(e);
  if(P.tool==='focus'){P.fx=x;P.fy=y;P.fm=true;refocus(false)}
+ else if(isL()){if(!curL){setSt('Crie ou selecione uma camada na aba Camadas.');drag=false;return}
+  cur={t:P.tool==='ladd'?'a':'s',z:P.lbrush/100*.3,p:[[x,y]]};curL.strokes.push(cur);curL.sv++;showBC(e)}
  else{cur={t:P.tool==='add'?'a':'s',z:P.brush/100*.3,p:[[x,y]]};strokes.push(cur);refreshM();showBC(e)}
  schedule()});
 view.addEventListener('pointermove',e=>{
@@ -610,14 +701,14 @@ view.addEventListener('pointermove',e=>{
  showBC(e);
  if(!drag)return;const[x,y]=pos(e);
  if(P.tool==='focus'){P.fx=x;P.fy=y;P.fm=true;refocus(false)}
- else{const l=cur.p[cur.p.length-1];if(Math.hypot((x-l[0])*pw,(y-l[1])*ph)>cur.z*Math.min(pw,ph)*.1){cur.p.push([x,y]);refreshM()}}
+ else{const l=cur.p[cur.p.length-1];if(Math.hypot((x-l[0])*pw,(y-l[1])*ph)>cur.z*Math.min(pw,ph)*.1){cur.p.push([x,y]);if(isL())curL.sv++;else refreshM()}}
  schedule()});
 ['pointerup','pointercancel'].forEach(n=>view.addEventListener(n,e=>{
  ptrs.delete(e.pointerId);
  if(pan&&!pan.moved&&n==='pointerup'&&P.tool==='focus'&&e.button===0&&!space)setFocusAt(e); /* toque/clique curto = definir foco */
  if(ptrs.size<2)pinch=null;
  const was=!!pan;pan=null;if(was)view.style.cursor=curCursor();
- if(drag&&isBr()){lv=null;refocus(false);schedule()}
+ if(drag&&isBr()){if(!isL()){lv=null;refocus(false)}schedule()}
  drag=false;if(e.pointerType!=='mouse')hideBC()}));
 view.addEventListener('pointerleave',()=>{if(!drag)hideBC()});
 view.addEventListener('contextmenu',e=>e.preventDefault());
@@ -626,14 +717,15 @@ $('exp_btn').addEventListener('click',()=>{
  if(!orig||!gcv){setSt('Aguarde a análise da foto terminar.');return}
  setSt('Processando em resolução total…');busy(true);lv=null;
  setTimeout(()=>{try{
-  const w=orig.width,h=orig.height,src=orig.getContext('2d').getImageData(0,0,w,h).data;let dm,bw=null;
+  const w=orig.width,h=orig.height,src=orig.getContext('2d').getImageData(0,0,w,h).data;let dm,bw=null,Sx=null,Mx=null;
   if(MOBILE){ /* celular: mapas na metade da resolução (≈4× menos memória) */
    const d=halve(src,w,h,null),Fw=fieldsAt(d.W,d.H,d.s),fe=pickFocus(Fw,d.W,d.H);
    dm=upGray(blurMap(Fw,fe),d.W,d.H,w,h);
    if(mcv){const b=bgW(Fw),b8=new Uint8Array(b.length);for(let i=0;i<b.length;i++)b8[i]=b[i]*255;
     const u=upGray(b8,d.W,d.H,w,h);bw=new Float32Array(u.length);for(let i=0;i<u.length;i++)bw[i]=u[i]/255}
-  }else{const Fe=fieldsAt(w,h,src),fe=pickFocus(Fe,w,h);dm=blurMap(Fe,fe);if(mcv)bw=bgW(Fe)}
-  const out=pipeline(makeLevels(src,w,h,bw),dm,w,h,{},false);
+  }else{const Fe=fieldsAt(w,h,src),fe=pickFocus(Fe,w,h);dm=blurMap(Fe,fe);Mx=Fe.M;if(mcv)bw=bgW(Fe)}
+  if(MOBILE&&bw){Sx=new Float32Array(bw.length);for(let i=0;i<bw.length;i++)Sx[i]=1-bw[i]}
+  const out=pipeline(makeLevels(src,w,h,bw),dm,w,h,{},false,{S:Sx,M:Mx,sk:'x',nc:true});
   const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(out,0,0);
   const png=$('fmt').value==='png',type=png?'image/png':'image/jpeg',name='foto-lensblur.'+(png?'png':'jpg');
   c.toBlob(blob=>{
@@ -658,7 +750,7 @@ async function dbGet(k){const d=await DBN();return new Promise((res,rej)=>{const
 const blobOf=(cv,t,q)=>new Promise(r=>cv.toBlob(r,t,q));
 async function saveImages(){try{const ab=async b=>b?await b.arrayBuffer():null;await dbSet('img',{o:await ab(await blobOf(orig,'image/jpeg',.95)),d:await ab(await blobOf(gcv,'image/png')),m:mcv?await ab(await blobOf(mcv,'image/png')):null,v:2})}catch(e){}}
 var svT=0;
-async function saveSet(){try{const q={...P};delete q.before;delete q.pick;await dbSet('set',{P:q,strokes})}catch(e){}}
+async function saveSet(){try{const q={...P};delete q.before;delete q.pick;await dbSet('set',{P:q,strokes,layers:layers.map(({_c,...r})=>r),cur:layers.indexOf(curL)})}catch(e){}}
 function saveSoon(){clearTimeout(svT);svT=setTimeout(()=>{if(gcv)saveSet()},800)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&gcv)saveSet()});
 function setupPreview(){
@@ -668,9 +760,9 @@ function setupPreview(){
  view.width=pw;view.height=ph;src2=null;Fd=null;lv=null;Fp=null;$('empty').hidden=true;view.hidden=false;$('zb').hidden=$('cmp').hidden=false;Z=1;layout();
 }
 function syncUI(){
- document.querySelectorAll('input[data-k]').forEach(el=>{const k=el.dataset.k;if(k in P){el.value=P[k];$('v_'+k).textContent=P[k]}});
+ syncSliders();
  ['fg','inv','mask','showd','showm','hq'].forEach(k=>{$(k).checked=!!P[k]});
- document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===P.tool));
+ toolUI();
  
  drawHSL();view.style.cursor=curCursor();
 }
@@ -682,9 +774,9 @@ async function restore(light){
   const toB=(v,t)=>v instanceof Blob?v:new Blob([v],{type:t});
   const cv=async b=>{const x=await createImageBitmap(b),c=document.createElement('canvas');c.width=x.width;c.height=x.height;c.getContext('2d').drawImage(x,0,0);x.close&&x.close();return c};
   orig=await cv(toB(im.o,'image/jpeg'));gcv=await cv(toB(im.d,'image/png'));mcv=im.m?await cv(toB(im.m,'image/png')):null;
-  const st=await dbGet('set');if(st&&st.P){Object.assign(P,st.P);strokes=st.strokes||[]}
-  P.before=false;P.mask=P.showd=P.showm=false;
-  setupPreview();syncUI();refocus(true);render();
+  const st=await dbGet('set');if(st&&st.P){Object.assign(P,st.P);strokes=st.strokes||[];layers=st.layers||[];curL=layers[st.cur]||null;lcount=layers.length}
+  P.before=false;P.mask=P.showd=P.showm=false;P.lmask=false;P.pick=false;
+  setupPreview();syncUI();drawLayers();updEdt();refocus(true);render();
   setSt('Sessão restaurada: suas edições foram recuperadas.');
  }catch(e){console.error(e);orig=gcv=mcv=pd=null;Fp=null;view.hidden=true;$('zb').hidden=$('cmp').hidden=true;$('empty').hidden=false;setSt('Não foi possível restaurar a sessão anterior. Abra a foto novamente.')}
  finally{busy(false);try{localStorage.removeItem('lb_boot')}catch(e){}}
@@ -696,6 +788,24 @@ function autoRestore(){
  $('empty').innerHTML='<p><b>A página fechou antes de terminar.</b><br>Sua edição anterior está salva.</p><button class="pri" id="rb">Restaurar sessão (modo leve)</button>';
  $('rb').addEventListener('click',()=>restore(true));
 }
+const LMAX=MOBILE?4:8;
+function needL(){if(curL)return true;setSt('Crie ou selecione uma camada primeiro.');return false}
+function limitMsg(){setSt('Limite de '+LMAX+' camadas'+(MOBILE?' no celular, para não faltar memória.':'.'))}
+$('ladd').addEventListener('click',()=>{if(layers.length>=LMAX){limitMsg();return}
+ const L=newLayer('Camada '+(++lcount));layers.push(L);curL=L;P.tool='ladd';toolUI();afterSel()});
+$('ldup').addEventListener('click',()=>{if(!needL())return;if(layers.length>=LMAX){limitMsg();return}
+ const{_c,...r}=curL,c=JSON.parse(JSON.stringify(r));c.name=curL.name+' cópia';c.sv=0;layers.splice(layers.indexOf(curL)+1,0,c);curL=c;afterSel()});
+$('ldel').addEventListener('click',()=>{if(!needL())return;layers.splice(layers.indexOf(curL),1);curL=null;afterSel()});
+$('lop').addEventListener('input',()=>{if(!curL)return;curL.op=+$('lop').value;$('lop_v').textContent=curL.op;schedule()});
+$('linv').addEventListener('change',e=>{if(!curL)return;curL.inv=e.target.checked;curL.sv++;schedule()});
+$('lshow').addEventListener('change',e=>{P.lmask=e.target.checked;schedule()});
+const fillL=f=>()=>{if(!needL())return;curL.fill=f;curL.strokes=[];curL.sv++;schedule()};
+$('lall').addEventListener('click',fillL('all'));$('lsubj').addEventListener('click',fillL('subj'));$('lbg').addEventListener('click',fillL('bg'));$('lclr').addEventListener('click',fillL('none'));
+$('lundo').addEventListener('click',()=>{if(!needL())return;curL.strokes.pop();curL.sv++;schedule()});
+$('ledit').addEventListener('click',()=>{if(!needL())return;document.querySelector('#tabbar button[data-tab="adj"]').click()});
+document.querySelector('input[data-k="lbrush"]').addEventListener('input',()=>{if(!pd)return;const r=stg.getBoundingClientRect(),d=P.lbrush/100*.3*Math.min(pw,ph)*FS*Z;
+ bc.className='add';bc.style.cssText=`display:block;width:${d}px;height:${d}px;left:${r.width/2}px;top:${r.height/2}px`;clearTimeout(bct);bct=setTimeout(hideBC,900)});
+drawLayers();
 $('hq').checked=P.hq;
 $('hq').addEventListener('change',async e=>{P.hq=e.target.checked;if(!pd)return;busy(true);try{await detect()}catch(err){busy(false);setSt('Falha na '+(err.message||err))}});
 autoRestore();
