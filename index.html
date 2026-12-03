@@ -40,7 +40,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 #modal img{max-width:100%;max-height:72vh;border-radius:6px}
 #modal p{color:#ddd;margin:0;text-align:center}
 #modal a.btn{color:var(--ink);text-decoration:none;text-align:center}
-#tools button.on,#hsltabs button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+#tools button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 #bc{position:absolute;pointer-events:none;display:none;z-index:3;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.35);transform:translate(-50%,-50%)}
 #bc::after{content:"";position:absolute;inset:15%;border:1px dashed rgba(255,255,255,.85);border-radius:50%}
@@ -49,13 +49,25 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 #ld .spin{width:46px;height:46px;border-radius:50%;border:5px solid rgba(255,255,255,.3);border-top-color:#fff;animation:sp .8s linear infinite;will-change:transform}
 #ldt{font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.7);max-width:260px}
 @keyframes sp{to{transform:rotate(360deg)}}
+#cmp{position:absolute;right:12px;bottom:12px;z-index:2;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 18px;font-weight:600;user-select:none;-webkit-user-select:none;touch-action:none}
+#cmp:active{background:var(--acc);color:#fff;border-color:var(--acc)}
+.hh{display:flex;justify-content:space-between;align-items:center;color:var(--mut);padding:2px 0 6px}
+#hpick{width:44px;height:44px;border-radius:10px;padding:0;display:grid;place-items:center}
+#hpick svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#hpick.on{border-color:var(--acc);color:var(--acc)}
+#hdots{display:flex;justify-content:space-between;margin:8px 2px 16px}
+.dotb{width:34px;height:34px;border-radius:50%;border:3px solid var(--c);background:transparent;padding:0;position:relative}
+.dotb.on{background:var(--c)}
+.dotb.on::after{content:"";position:absolute;inset:0;margin:auto;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.sl.hs{margin-bottom:20px}
+.sl.hs span{font-size:14px;margin-bottom:8px}
+input[type=range].g{-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:linear-gradient(var(--ink),var(--ink)) center/2px 100% no-repeat,var(--g);margin:10px 0}
+input[type=range].g::-webkit-slider-runnable-track{background:transparent;height:4px}
+input[type=range].g::-moz-range-track{background:transparent;height:4px}
+input[type=range].g::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:var(--panel);border:3px solid var(--mut)}
+input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--panel);border:3px solid var(--mut)}
 #zb{position:absolute;left:12px;bottom:12px;display:flex;gap:4px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;z-index:2}
 #zb button{padding:4px 10px}#zb span{min-width:48px;text-align:center;font-size:12px;color:var(--mut)}
-input[type=range].g{-webkit-appearance:none;appearance:none;height:9px;border-radius:5px;border:1px solid var(--line);background:linear-gradient(var(--ink),var(--ink)) center/1px 100% no-repeat,var(--g)}
-input[type=range].g::-webkit-slider-runnable-track{background:transparent;height:9px}
-input[type=range].g::-moz-range-track{background:transparent;height:9px}
-input[type=range].g::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-3px;border-radius:50%;background:#fff;border:2px solid var(--ink)}
-input[type=range].g::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--ink)}
 @supports(height:100dvh){.app{height:100dvh}}
 @media (max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 44%}.panel{border-left:0;border-top:1px solid var(--line)}}
 </style>
@@ -68,14 +80,16 @@ input[type=range].g::-moz-range-thumb{width:10px;height:10px;border-radius:50%;b
     <div id="tb"><label class="btn pri">Abrir foto<input type="file" id="file" accept="image/*" hidden></label></div>
     <div id="bc"></div>
     <div id="ld" hidden><div class="spin"></div><div id="ldt">Carregando…</div></div>
-    <div id="zb" hidden><button id="zout">−</button><span id="zpct">100%</span><button id="zin">+</button><button id="zfit">Ajustar</button><button id="cmp" title="Segure para ver o antes (tecla B)" style="user-select:none;-webkit-user-select:none;touch-action:none">Antes</button></div>
+    <div id="zb" hidden><button id="zout">−</button><span id="zpct">100%</span><button id="zin">+</button><button id="zfit">Ajustar</button></div>
+    <button id="cmp" hidden title="Segure para ver o antes (tecla B)">Antes</button>
   </main>
   <aside class="panel">
   <div id="st" class="hint">Abra uma foto para começar.</div>
   <div class="panes" id="panes">
     <section class="pane on" id="p_adj"><div id="adj"></div></section>
     <section class="pane" id="p_hsl">
-      <div class="row" id="hsltabs"><button data-m="h" class="on">Matiz</button><button data-m="s">Saturação</button><button data-m="l">Luminância</button></div>
+      <div class="hh"><span>Mistura de cores</span><button id="hpick" title="Escolher a cor tocando na foto"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21"/></svg></button></div>
+      <div id="hdots"></div>
       <div id="hsl"></div>
     </section>
     <section class="pane" id="p_blur">
@@ -119,7 +133,7 @@ input[type=range].g::-moz-range-thumb{width:10px;height:10px;border-radius:50%;b
 const MODEL='onnx-community/depth-anything-v2-small';
 const LIB='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
 const $=id=>document.getElementById(id);
-const P={hl:0,sh:0,wt:0,bk:0,shp:0,nr:0,dof:8,tr:40,grow:0,hq:true,blur:15,bokeh:20,pg:60,vib:0,before:false,exp:0,con:0,sat:0,tmp:0,fg:false,inv:false,mask:false,showd:false,showm:false,fm:false,fx:.5,fy:.5,fd:.5,minb:5,brush:30,tool:'focus',clar:0,tex:0,vig:0,vmid:50,hm:'h',hsl:{h:Array(8).fill(0),s:Array(8).fill(0),l:Array(8).fill(0)}};
+const P={hb:0,hl:0,sh:0,wt:0,bk:0,shp:0,nr:0,dof:8,tr:40,grow:0,hq:true,blur:15,bokeh:20,pg:60,vib:0,before:false,exp:0,con:0,sat:0,tmp:0,fg:false,inv:false,mask:false,showd:false,showm:false,fm:false,fx:.5,fy:.5,fd:.5,minb:5,brush:30,tool:'focus',clar:0,tex:0,vig:0,vmid:50,hm:'h',hsl:{h:Array(8).fill(0),s:Array(8).fill(0),l:Array(8).fill(0)}};
 const SL={
  dep:[['dof','Zona nítida (profundidade de campo)',0,100],['tr','Suavidade da transição',0,100],['pg','Progressão perto → longe',0,100],['minb','Desfoque mínimo do fundo',0,100],['grow','Borda do assunto (contrair / expandir)',-50,50]],
  len:[['blur','Intensidade do desfoque',0,100],['bokeh','Brilho do bokeh',0,100]],
@@ -141,10 +155,26 @@ function grad(m,c){const hh=h=>((h%360)+360)%360;
  if(m==='h')return `linear-gradient(to right,hsl(${hh(c-40)},85%,50%),hsl(${c},85%,50%),hsl(${hh(c+40)},85%,50%))`;
  if(m==='s')return `linear-gradient(to right,hsl(${c},4%,50%),hsl(${c},100%,50%))`;
  return `linear-gradient(to right,hsl(${c},75%,12%),hsl(${c},75%,50%),hsl(${c},75%,88%))`}
-function drawHSL(){const m=P.hm;$('hsl').innerHTML=BANDS.map((b,i)=>`<label class="sl"><span><em style="font-style:normal"><i class="dot" style="background:${b[1]}"></i>${b[0]}</em><b id="hv${i}">${P.hsl[m][i]}</b></span><input class="g" style="--g:${grad(m,BH[i])}" type="range" min="-100" max="100" value="${P.hsl[m][i]}" data-hi="${i}"></label>`).join('');
- document.querySelectorAll('input[data-hi]').forEach(el=>el.addEventListener('input',()=>{const i=+el.dataset.hi;P.hsl[P.hm][i]=+el.value;$('hv'+i).textContent=el.value;markDraft();schedule()}))}
-document.querySelectorAll('#hsltabs button').forEach(b=>b.addEventListener('click',()=>{P.hm=b.dataset.m;document.querySelectorAll('#hsltabs button').forEach(x=>x.classList.toggle('on',x===b));drawHSL()}));
+const fmtv=v=>v>0?'+ '+v:v<0?'− '+(-v):'0';
+function drawHSL(){
+ const i=P.hb;
+ $('hdots').innerHTML=BANDS.map((b,k)=>`<button class="dotb${k===i?' on':''}" data-b="${k}" style="--c:${b[1]}" aria-label="${b[0]}"></button>`).join('');
+ $('hsl').innerHTML=[['h','Matiz'],['s','Saturação'],['l','Luminância']].map(([m,lab])=>`<label class="sl hs"><span><em style="font-style:normal">${lab}</em><b id="hv${m}">${fmtv(P.hsl[m][i])}</b></span><input class="g" style="--g:${grad(m,BH[i])}" type="range" min="-100" max="100" value="${P.hsl[m][i]}" data-hm="${m}"></label>`).join('');
+ document.querySelectorAll('.dotb').forEach(b=>b.addEventListener('click',()=>{P.hb=+b.dataset.b;drawHSL()}));
+ document.querySelectorAll('input[data-hm]').forEach(el=>{
+  el.addEventListener('input',()=>{const m=el.dataset.hm;P.hsl[m][P.hb]=+el.value;$('hv'+m).textContent=fmtv(+el.value);markDraft();schedule()});
+  el.addEventListener('dblclick',()=>{el.value=0;el.dispatchEvent(new Event('input'))})});
+}
+function pickColor(e){ /* toque na foto: seleciona a faixa de cor do pixel tocado */
+ const[x,y]=pos(e),i=(Math.min(ph-1,Math.round(y*(ph-1)))*pw+Math.min(pw-1,Math.round(x*(pw-1))))*4;
+ const r=pd.data[i]/255,g=pd.data[i+1]/255,b=pd.data[i+2]/255,mx=Math.max(r,g,b),d=mx-Math.min(r,g,b);
+ if(d<.04)setSt('Esse ponto é cinza (sem cor). Toque numa área colorida ou escolha o círculo.');
+ else{const h=(mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4)*60;let k=0;while(k<7&&h>=BC[k+1])k++;
+  const t=(h-BC[k])/((k<7?BC[k+1]:360)-BC[k]);P.hb=t<.5?k:(k+1)%8;drawHSL();setSt('Cor selecionada: '+BANDS[P.hb][0]+'.')}
+ P.pick=false;$('hpick').classList.remove('on');
+}
 drawHSL();
+$('hpick').addEventListener('click',()=>{P.pick=!P.pick;$('hpick').classList.toggle('on',P.pick);setSt(P.pick?'Toque na foto para escolher a cor.':'')});
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('#tabbar button').forEach(x=>x.classList.toggle('on',x===b));
  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p_'+b.dataset.tab));$('panes').scrollTop=0}));
@@ -521,7 +551,7 @@ async function load(f){
   const c=document.createElement('canvas');c.width=pw;c.height=ph;const cx=c.getContext('2d',{willReadFrequently:true});
   cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);free(c);
   view.width=pw;view.height=ph;src2=null;Fd=null;gcv=null;mcv=null;Fp=null;lv=null;strokes=[];P.fm=false;P.fx=P.fy=.5;
-  $('empty').hidden=true;view.hidden=false;$('zb').hidden=false;Z=1;layout();render();
+  $('empty').hidden=true;view.hidden=false;$('zb').hidden=$('cmp').hidden=false;Z=1;layout();render();
  }catch(e){alert('Não foi possível abrir esta imagem.');return}
  busy(true);try{await detect()}
  catch(e){busy(false);console.error(e);setSt('Falha na '+(e.message||e)+'. Abra a página pelo seu site (https), sem bloqueador de anúncios/rastreamento, e com internet.')}
@@ -563,6 +593,7 @@ view.addEventListener('pointerdown',e=>{
   if(drag&&cur&&isBr()&&cur.p.length<4){strokes.pop();refreshM();lv=null;schedule()}
   drag=false;pan=null;hideBC();const[a,b]=[...ptrs.values()];
   pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2};return}
+ if(P.pick&&e.button===0){pickColor(e);return}
  if(P.tool==='pan'||space||e.button===1||e.button===2||(Z>1&&P.tool==='focus')){
   pan={x:e.clientX,y:e.clientY,tx:TX,ty:TY,moved:false};hideBC();view.style.cursor='grabbing';return}
  if(!gcv)return;
@@ -627,20 +658,20 @@ async function dbGet(k){const d=await DBN();return new Promise((res,rej)=>{const
 const blobOf=(cv,t,q)=>new Promise(r=>cv.toBlob(r,t,q));
 async function saveImages(){try{const ab=async b=>b?await b.arrayBuffer():null;await dbSet('img',{o:await ab(await blobOf(orig,'image/jpeg',.95)),d:await ab(await blobOf(gcv,'image/png')),m:mcv?await ab(await blobOf(mcv,'image/png')):null,v:2})}catch(e){}}
 var svT=0;
-async function saveSet(){try{const q={...P};delete q.before;await dbSet('set',{P:q,strokes})}catch(e){}}
+async function saveSet(){try{const q={...P};delete q.before;delete q.pick;await dbSet('set',{P:q,strokes})}catch(e){}}
 function saveSoon(){clearTimeout(svT);svT=setTimeout(()=>{if(gcv)saveSet()},800)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&gcv)saveSet()});
 function setupPreview(){
  const q=Math.min(1,PVCAP/Math.max(orig.width,orig.height));pw=Math.round(orig.width*q);ph=Math.round(orig.height*q);
  const c=document.createElement('canvas');c.width=pw;c.height=ph;const cx=c.getContext('2d',{willReadFrequently:true});
  cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);free(c);
- view.width=pw;view.height=ph;src2=null;Fd=null;lv=null;Fp=null;$('empty').hidden=true;view.hidden=false;$('zb').hidden=false;Z=1;layout();
+ view.width=pw;view.height=ph;src2=null;Fd=null;lv=null;Fp=null;$('empty').hidden=true;view.hidden=false;$('zb').hidden=$('cmp').hidden=false;Z=1;layout();
 }
 function syncUI(){
  document.querySelectorAll('input[data-k]').forEach(el=>{const k=el.dataset.k;if(k in P){el.value=P[k];$('v_'+k).textContent=P[k]}});
  ['fg','inv','mask','showd','showm','hq'].forEach(k=>{$(k).checked=!!P[k]});
  document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===P.tool));
- document.querySelectorAll('#hsltabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===P.hm));
+ 
  drawHSL();view.style.cursor=curCursor();
 }
 async function restore(light){
@@ -655,7 +686,7 @@ async function restore(light){
   P.before=false;P.mask=P.showd=P.showm=false;
   setupPreview();syncUI();refocus(true);render();
   setSt('Sessão restaurada: suas edições foram recuperadas.');
- }catch(e){console.error(e);orig=gcv=mcv=pd=null;Fp=null;view.hidden=true;$('zb').hidden=true;$('empty').hidden=false;setSt('Não foi possível restaurar a sessão anterior. Abra a foto novamente.')}
+ }catch(e){console.error(e);orig=gcv=mcv=pd=null;Fp=null;view.hidden=true;$('zb').hidden=$('cmp').hidden=true;$('empty').hidden=false;setSt('Não foi possível restaurar a sessão anterior. Abra a foto novamente.')}
  finally{busy(false);try{localStorage.removeItem('lb_boot')}catch(e){}}
 }
 function autoRestore(){
