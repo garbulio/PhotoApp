@@ -119,15 +119,15 @@ input[type=range].g::-moz-range-thumb{width:10px;height:10px;border-radius:50%;b
 const MODEL='onnx-community/depth-anything-v2-small';
 const LIB='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
 const $=id=>document.getElementById(id);
-const P={dof:8,tr:40,grow:0,hq:true,blur:15,bokeh:20,pg:60,vib:0,before:false,exp:0,con:0,sat:0,tmp:0,fg:false,inv:false,mask:false,showd:false,showm:false,fm:false,fx:.5,fy:.5,fd:.5,minb:5,brush:30,tool:'focus',clar:0,tex:0,vig:0,vmid:50,hm:'h',hsl:{h:Array(8).fill(0),s:Array(8).fill(0),l:Array(8).fill(0)}};
+const P={hl:0,sh:0,wt:0,bk:0,shp:0,nr:0,dof:8,tr:40,grow:0,hq:true,blur:15,bokeh:20,pg:60,vib:0,before:false,exp:0,con:0,sat:0,tmp:0,fg:false,inv:false,mask:false,showd:false,showm:false,fm:false,fx:.5,fy:.5,fd:.5,minb:5,brush:30,tool:'focus',clar:0,tex:0,vig:0,vmid:50,hm:'h',hsl:{h:Array(8).fill(0),s:Array(8).fill(0),l:Array(8).fill(0)}};
 const SL={
  dep:[['dof','Zona nítida (profundidade de campo)',0,100],['tr','Suavidade da transição',0,100],['pg','Progressão perto → longe',0,100],['minb','Desfoque mínimo do fundo',0,100],['grow','Borda do assunto (contrair / expandir)',-50,50]],
  len:[['blur','Intensidade do desfoque',0,100],['bokeh','Brilho do bokeh',0,100]],
- adj:[['exp','Exposição',-100,100],['con','Contraste',-100,100],['vib','Vibração',-100,100],['sat','Saturação',-100,100],['tmp','Temperatura',-100,100]],
+ adj:[['exp','Exposição',-100,100],['con','Contraste',-100,100],['hl','Realces',-100,100],['sh','Sombras',-100,100],['wt','Brancos',-100,100],['bk','Pretos',-100,100],['tmp','Temperatura',-100,100],['vib','Vibração',-100,100],['sat','Saturação',-100,100]],
  tl:[['brush','Tamanho do pincel',3,100]],
- fx:[['clar','Clareza',-100,100],['tex','Textura',-100,100],['vig','Vinheta',-100,100],['vmid','Ponto central da vinheta',0,100]]};
+ fx:[['clar','Clareza',-100,100],['tex','Textura',-100,100],['shp','Nitidez',0,100],['nr','Ruído (redução)',0,100],['vig','Vinheta',-100,100],['vmid','Ponto central da vinheta',0,100]]};
 for(const g in SL)$(g).innerHTML=SL[g].map(([k,l,a,b])=>`<label class="sl"><span>${l}<b id="v_${k}">${P[k]}</b></span><input type="range" min="${a}" max="${b}" value="${P[k]}" data-k="${k}"></label>`).join('');
-document.querySelectorAll('input[data-k]').forEach(el=>el.addEventListener('input',()=>{P[el.dataset.k]=+el.value;$('v_'+el.dataset.k).textContent=el.value;schedule()}));
+document.querySelectorAll('input[data-k]').forEach(el=>el.addEventListener('input',()=>{P[el.dataset.k]=+el.value;$('v_'+el.dataset.k).textContent=el.value;markDraft();schedule()}));
 ['fg','inv','mask','showd','showm'].forEach(k=>$(k).addEventListener('change',e=>{P[k]=e.target.checked;if(k==='inv')refocus(true);schedule()}));
 $('autof').addEventListener('click',()=>{P.fm=false;refocus(false);schedule()});
 const bf=v=>{if(P.before!==v){P.before=v;render()}};
@@ -142,7 +142,7 @@ function grad(m,c){const hh=h=>((h%360)+360)%360;
  if(m==='s')return `linear-gradient(to right,hsl(${c},4%,50%),hsl(${c},100%,50%))`;
  return `linear-gradient(to right,hsl(${c},75%,12%),hsl(${c},75%,50%),hsl(${c},75%,88%))`}
 function drawHSL(){const m=P.hm;$('hsl').innerHTML=BANDS.map((b,i)=>`<label class="sl"><span><em style="font-style:normal"><i class="dot" style="background:${b[1]}"></i>${b[0]}</em><b id="hv${i}">${P.hsl[m][i]}</b></span><input class="g" style="--g:${grad(m,BH[i])}" type="range" min="-100" max="100" value="${P.hsl[m][i]}" data-hi="${i}"></label>`).join('');
- document.querySelectorAll('input[data-hi]').forEach(el=>el.addEventListener('input',()=>{const i=+el.dataset.hi;P.hsl[P.hm][i]=+el.value;$('hv'+i).textContent=el.value;schedule()}))}
+ document.querySelectorAll('input[data-hi]').forEach(el=>el.addEventListener('input',()=>{const i=+el.dataset.hi;P.hsl[P.hm][i]=+el.value;$('hv'+i).textContent=el.value;markDraft();schedule()}))}
 document.querySelectorAll('#hsltabs button').forEach(b=>b.addEventListener('click',()=>{P.hm=b.dataset.m;document.querySelectorAll('#hsltabs button').forEach(x=>x.classList.toggle('on',x===b));drawHSL()}));
 drawHSL();
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>{
@@ -155,8 +155,8 @@ const setSt=t=>{$('st').textContent=t;$('ldt').textContent=t};
 const busy=on=>{$('ld').hidden=!on};
 addEventListener('error',()=>busy(false));addEventListener('unhandledrejection',()=>busy(false));
 
-let outUrl='',Z=1,TX=0,TY=0,FS=1,strokes=[],orig=null,pd=null,pw=0,ph=0,gcv=null,mcv=null,Fp=null,lv=null,lvKey='',pend=false,est=null,seg=null,TL=null;
-const view=$('view'),vctx=view.getContext('2d',{willReadFrequently:true});
+let src2=null,Fd=null,lv2=null,lv2K='',dm2=null,dm2K='',dcv=null,drafting=false,drT=0,outUrl='',Z=1,TX=0,TY=0,FS=1,strokes=[],orig=null,pd=null,pw=0,ph=0,gcv=null,mcv=null,Fp=null,lv=null,lvKey='',pend=false,est=null,seg=null,TL=null;
+const view=$('view'),vctx=view.getContext('2d');
 const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 function schedule(){saveSoon();if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;render()})}}
 
@@ -269,9 +269,14 @@ async function detect(){
 
 /* ---------- refino de bordas (guided filter: cola mapas nas bordas reais da foto) ---------- */
 function boxF(a,w,h,r){
- const t=new Float32Array(a.length),o=new Float32Array(a.length),n=2*r+1;
- for(let y=0;y<h;y++){let s=0;const row=y*w;for(let i=-r;i<=r;i++)s+=a[row+Math.min(w-1,Math.max(0,i))];for(let x=0;x<w;x++){t[row+x]=s/n;s+=a[row+Math.min(w-1,x+r+1)]-a[row+Math.max(0,x-r)]}}
- for(let x=0;x<w;x++){let s=0;for(let i=-r;i<=r;i++)s+=t[Math.min(h-1,Math.max(0,i))*w+x];for(let y=0;y<h;y++){o[y*w+x]=s/n;s+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x]}}
+ const t=new Float32Array(a.length),o=new Float32Array(a.length),n=2*r+1,inv=1/n;
+ for(let y=0;y<h;y++){const row=y*w;let s=0;
+  for(let i=-r;i<=r;i++)s+=a[row+(i<0?0:i>=w?w-1:i)];
+  for(let x=0;x<w;x++){t[row+x]=s*inv;const ad=x+r+1,sb=x-r;s+=a[row+(ad>=w?w-1:ad)]-a[row+(sb<0?0:sb)]}}
+ const col=new Float32Array(w);
+ for(let i=-r;i<=r;i++){const ro=(i<0?0:i>=h?h-1:i)*w;for(let x=0;x<w;x++)col[x]+=t[ro+x]}
+ for(let y=0;y<h;y++){const yo=y*w;for(let x=0;x<w;x++)o[yo+x]=col[x]*inv;
+  const ad=(y+r+1>=h?h-1:y+r+1)*w,sb=(y-r<0?0:y-r)*w;for(let x=0;x<w;x++)col[x]+=t[ad+x]-t[sb+x]}
  return o;
 }
 function guided(I,p,w,h,r,eps){
@@ -402,50 +407,104 @@ function hsl(r,g,b,H){ /* matiz/saturação/luminância por faixa de cor */
  const j=(i+1)%8,t=sm(.25,.75,(h-BC[i])/((i<7?BC[i+1]:360)-BC[i])),w0=1-t,sw=Math.min(1,S*1.5);
  h=(h+(w0*H.h[i]+t*H.h[j])*.4*sw+360)%360;
  const s2=Math.min(1,S*Math.max(0,1+(w0*H.s[i]+t*H.s[j])/100*sw)),l2=Math.min(1,Math.max(0,L+(w0*H.l[i]+t*H.l[j])/100*.4*sw));
- const c=(1-Math.abs(2*l2-1))*s2,x=c*(1-Math.abs((h/60)%2-1)),m=l2-c/2,k=(h/60)|0;
- const q=[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][k>5?5:k];
- T[0]=(q[0]+m)*255;T[1]=(q[1]+m)*255;T[2]=(q[2]+m)*255;
+ const c=(1-Math.abs(2*l2-1))*s2,x=c*(1-Math.abs((h/60)%2-1)),m=l2-c/2,k=(h/60)|0;let R,G,B;
+ switch(k>5?5:k){case 0:R=c;G=x;B=0;break;case 1:R=x;G=c;B=0;break;case 2:R=0;G=c;B=x;break;case 3:R=0;G=x;B=c;break;case 4:R=x;G=0;B=c;break;default:R=c;G=0;B=x}
+ T[0]=(R+m)*255;T[1]=(G+m)*255;T[2]=(B+m)*255;
 }
-function compose(lv,dm,vis,w,h,mask){
- const out=new ImageData(w,h),o=out.data,ex=Math.pow(2,P.exp/60),cf=1+P.con/100,sa=1+P.sat/100,tm=P.tmp*.3,vb=P.vib/100,H=P.hsl,
+function blend(lv,dm,w,h){ /* mistura os níveis de desfoque conforme o mapa */
+ const n=w*h,o=new Uint8ClampedArray(n*4);
+ for(let i=0,p=0;i<n;i++,p+=4){const t=dm[i]*(4/255);let k=t|0;if(k>3)k=3;const f=t-k,a=lv[k],b=lv[k+1];
+  o[p]=a[p]+(b[p]-a[p])*f;o[p+1]=a[p+1]+(b[p+1]-a[p+1])*f;o[p+2]=a[p+2]+(b[p+2]-a[p+2])*f;o[p+3]=255}
+ return o;
+}
+function visImg(v,w,h){const out=new ImageData(w,h),o=out.data;for(let i=0,p=0;i<w*h;i++,p+=4){o[p]=o[p+1]=o[p+2]=v[i]*255;o[p+3]=255}return out}
+function denoiseRGBA(src,w,h){ /* redução de ruído: luminância preservando bordas; cor suavizada longe das bordas */
+ const o=new Uint8ClampedArray(src.length),n=w*h,k=P.nr/100,m=Math.min(w,h),Y=new Float32Array(n),cb=new Float32Array(n),cr=new Float32Array(n),II=new Float32Array(n);
+ for(let i=0;i<n;i++){const p=i*4,y=(.299*src[p]+.587*src[p+1]+.114*src[p+2])/255;Y[i]=y;II[i]=y*y;cb[i]=src[p+2]/255-y;cr[i]=src[p]/255-y}
+ const r1=Math.max(1,Math.round(.003*m)),eps=.0004+k*k*.02,mI=boxF(Y,w,h,r1),mII=boxF(II,w,h,r1),a=new Float32Array(n),b=new Float32Array(n);
+ for(let i=0;i<n;i++){const v=Math.max(0,mII[i]-mI[i]*mI[i]);a[i]=v/(v+eps);b[i]=mI[i]*(1-a[i])}
+ const ma=boxF(a,w,h,r1),mb=boxF(b,w,h,r1),rc=Math.max(2,Math.round(.003*m+.01*m*k));
+ const Yb=boxF(Y,w,h,rc),cbs=boxF(cb,w,h,rc),crs=boxF(cr,w,h,rc);
+ for(let i=0;i<n;i++){const p=i*4,ys=ma[i]*Y[i]+mb[i],y=Y[i]+(ys-Y[i])*k,wc=k*(1-sm(.03,.15,Math.abs(Y[i]-Yb[i])));
+  const rn=y+cr[i]+(crs[i]-cr[i])*wc,bn=y+cb[i]+(cbs[i]-cb[i])*wc,gn=(y-.299*rn-.114*bn)/.587;
+  o[p]=rn*255;o[p+1]=gn*255;o[p+2]=bn*255;o[p+3]=255}
+ return o;
+}
+function detailField(src,w,h,dm){ /* clareza (raio 2,5%), textura (0,4%), nitidez (0,2%): variação de luminância por pixel */
+ if(!P.clar&&!P.tex&&!P.shp)return null;
+ const n=w*h,L=new Float32Array(n),dd=new Float32Array(n),m=Math.min(w,h);
+ for(let i=0;i<n;i++)L[i]=(.299*src[i*4]+.587*src[i*4+1]+.114*src[i*4+2])/255;
+ const rc=Math.max(2,Math.round(.025*m)),rt=Math.max(1,Math.round(.004*m)),rs=Math.max(1,Math.round(.002*m)),kc=P.clar/100*1.2,kt=P.tex/100,ks=P.shp/100*2.4;
+ const bc=P.clar?boxF(boxF(L,w,h,rc),w,h,rc):null,bt=P.tex?boxF(boxF(L,w,h,rt),w,h,rt):null,bs=P.shp?boxF(L,w,h,rs):null;
+ for(let i=0;i<n;i++){const l=L[i];let dl=0;
+  if(bc){const q=2*l-1;dl+=(l-bc[i])*kc*(1-q*q*.8)}
+  if(bt)dl+=(l-bt[i])*kt;
+  if(bs)dl+=(l-bs[i])*ks*(dm?1-.85*dm[i]/255:1);
+  dd[i]=dl}
+ return dd;
+}
+function finish(src,dd,dm,w,h,mask){ /* último passo (por pixel): exposição, tom, cor, HSL, vinheta */
+ const out=new ImageData(w,h),o=out.data,n=w*h,ex=Math.pow(2,P.exp/60),cf=1+P.con/100,sa=1+P.sat/100,tm=P.tmp*.3,vb=P.vib/100,
+  th=P.hl/100*.35,ts=P.sh/100*.35,tw=P.wt/100*.25,tb=P.bk/100*.25,ton=!!(th||ts||tw||tb),H=P.hsl,
   hon=[...H.h,...H.s,...H.l].some(v=>v),vg=P.vig/100,vm=P.vmid/100*.8;
- for(let i=0,p=0;i<dm.length;i++,p+=4){
-  if(vis){o[p]=o[p+1]=o[p+2]=vis[i]*255;o[p+3]=255;continue}
-  const d=dm[i]/255,t=d*4;let k=t|0;if(k>3)k=3;const f=t-k,a=lv[k],b=lv[k+1];
-  let r=a[p]+(b[p]-a[p])*f,g=a[p+1]+(b[p+1]-a[p+1])*f,bl=a[p+2]+(b[p+2]-a[p+2])*f;
+ let LUT=null,nx2=null,ny2=null;
+ if(ton){LUT=new Float32Array(256);for(let i=0;i<256;i++){const y=i/255;LUT[i]=(th*sm(.4,1,y)+ts*sm(.6,0,y)+tw*sm(.72,1,y)+tb*sm(.3,0,y))*178}}
+ if(vg){nx2=new Float32Array(w);ny2=new Float32Array(h);for(let x=0;x<w;x++){const v=(x+.5)/w*2-1;nx2[x]=v*v}for(let y=0;y<h;y++){const v=(y+.5)/h*2-1;ny2[y]=v*v}}
+ for(let i=0,p=0,x=0,y=0;i<n;i++,p+=4){
+  let r=src[p],g=src[p+1],bl=src[p+2];
+  if(dd){const v=dd[i]*255;r+=v;g+=v;bl+=v}
   r=(r*ex-128)*cf+128+tm;g=(g*ex-128)*cf+128;bl=(bl*ex-128)*cf+128-tm;
+  if(ton){const yy=(.299*r+.587*g+.114*bl)/255,a=LUT[yy<=0?0:yy>=1?255:(yy*255)|0];r+=a;g+=a;bl+=a}
   const l=.299*r+.587*g+.114*bl;r=l+(r-l)*sa;g=l+(g-l)*sa;bl=l+(bl-l)*sa;
   if(vb){const mx=Math.min(255,Math.max(r,g,bl)),mn=Math.max(0,Math.min(r,g,bl)),sat=mx>1?Math.min(1,Math.max(0,(mx-mn)/mx)):0;let k;
    if(vb>0){let sk=1;if(r>=g&&g>=bl&&mx>mn){const q=(g-bl)/(mx-mn);if(q>.12&&q<.75)sk=.45}k=1+vb*(1-sat)*(1-sat)*sk}
    else k=1+vb*(.3+.7*sat);
    const l2=.299*r+.587*g+.114*bl;r=l2+(r-l2)*k;g=l2+(g-l2)*k;bl=l2+(bl-l2)*k}
-  if(hon){r=Math.min(255,Math.max(0,r));g=Math.min(255,Math.max(0,g));bl=Math.min(255,Math.max(0,bl));hsl(r,g,bl,H);r=T[0];g=T[1];bl=T[2]}
-  if(vg){const nx=((i%w)+.5)/w*2-1,ny=(((i/w)|0)+.5)/h*2-1,v=sm(vm,1,Math.hypot(nx,ny)/1.4142);
+  if(hon){r=r<0?0:r>255?255:r;g=g<0?0:g>255?255:g;bl=bl<0?0:bl>255?255:bl;hsl(r,g,bl,H);r=T[0];g=T[1];bl=T[2]}
+  if(vg){const v=sm(vm,1,Math.sqrt(nx2[x]+ny2[y])*.70711);
    if(vg<0){const q=1+vg*v;r*=q;g*=q;bl*=q}else{const q=vg*v;r+=(255-r)*q;g+=(255-g)*q;bl+=(255-bl)*q}}
-  if(mask){const m=.55*d;r=r*(1-m)+255*m;g*=1-m;bl*=1-m}
-  o[p]=r;o[p+1]=g;o[p+2]=bl;o[p+3]=255}
+  if(mask){const m=.55*dm[i]/255;r=r*(1-m)+255*m;g*=1-m;bl*=1-m}
+  o[p]=r;o[p+1]=g;o[p+2]=bl;o[p+3]=255;
+  if(++x===w){x=0;y++}}
  return out;
 }
-function detail(out,w,h){ /* clareza (raio 2,5%) e textura (raio 0,4%): contraste local */
- if(!P.clar&&!P.tex)return out;
- const o=out.data,n=w*h,L=new Float32Array(n),m=Math.min(w,h);
- for(let i=0;i<n;i++)L[i]=(.299*o[i*4]+.587*o[i*4+1]+.114*o[i*4+2])/255;
- const rc=Math.max(2,Math.round(.025*m)),rt=Math.max(1,Math.round(.004*m)),kc=P.clar/100*1.2,kt=P.tex/100;
- const bc=P.clar?boxF(boxF(L,w,h,rc),w,h,rc):null,bt=P.tex?boxF(boxF(L,w,h,rt),w,h,rt):null;
- for(let i=0,p=0;i<n;i++,p+=4){const l=L[i];let dl=0;
-  if(bc)dl+=(l-bc[i])*kc*(1-Math.pow(2*l-1,2)*.8);
-  if(bt)dl+=(l-bt[i])*kt;
-  const v=dl*255;o[p]+=v;o[p+1]+=v;o[p+2]+=v}
- return out;
+function pipeline(lv,dm,w,h,C,mask){ /* cada etapa é guardada em cache e só refeita quando seus controles mudam */
+ if(C.lv!==lv||C.dm!==dm){C.base=blend(lv,dm,w,h);C.lv=lv;C.dm=dm;C.bn=null;C.dd=undefined}
+ if(!C.bn||C.kn!==P.nr){C.bn=P.nr?denoiseRGBA(C.base,w,h):C.base;C.kn=P.nr;C.dd=undefined}
+ const kd=P.clar+'|'+P.tex+'|'+P.shp;
+ if(C.dd===undefined||C.kd!==kd){C.dd=detailField(C.bn,w,h,dm);C.kd=kd}
+ return finish(C.bn,C.dd,dm,w,h,mask);
+}
+
+
+const C1={},C2={};
+function markDraft(){drafting=true;clearTimeout(drT);drT=setTimeout(()=>{drafting=false;schedule()},200)}
+function renderDraft(){ /* prévia rápida: metade da resolução (¼ dos pixels) enquanto o slider se move */
+ const W=pw>>1,H=ph>>1;
+ if(!src2){const hv=halve(pd.data,pw,ph,null);src2={W:hv.W,H:hv.H,s:hv.s};Fd=null;lv2=null;dm2=null}
+ flushM();const fk=fVer+'|'+mVer;
+ if(!Fd||Fd.k!==fk){Fd=fieldsAt(src2.W,src2.H,src2.s);Fd.k=fk;lv2=null;dm2=null}
+ const lk=P.blur+'|'+P.bokeh+'|'+P.grow+'|'+fk;
+ if(!lv2||lv2K!==lk){lv2=makeLevels(src2.s,src2.W,src2.H,mcv?bgW(Fd):null);lv2K=lk}
+ const dk=[P.fd,P.dof,P.tr,P.pg,P.minb,P.grow,P.fg,fk].join('|');
+ if(!dm2||dm2K!==dk){dm2=blurMap(Fd,P.fd);dm2K=dk}
+ const c=pipeline(lv2,dm2,src2.W,src2.H,C2,P.mask);
+ if(!dcv)dcv=document.createElement('canvas');
+ if(dcv.width!==src2.W||dcv.height!==src2.H){dcv.width=src2.W;dcv.height=src2.H}
+ dcv.getContext('2d').putImageData(c,0,0);vctx.drawImage(dcv,0,0,pw,ph);drawRing();
 }
 function render(){
  if(!pd)return;
  if(P.before){vctx.putImageData(pd,0,0);vctx.fillStyle='rgba(0,0,0,.55)';vctx.fillRect(8,8,70,26);vctx.fillStyle='#fff';vctx.font='bold 14px system-ui';vctx.fillText('ANTES',16,26);return}
  if(!gcv||!Fp){vctx.putImageData(pd,0,0);return}
+ if(drafting&&!P.showd&&!P.showm&&pw*ph>200000){renderDraft();return}
  const k=P.blur+'|'+P.bokeh+'|'+P.grow;
  if(k!==lvKey||!lv){lv=makeLevels(pd.data,pw,ph,mcv?bgW(Fp):null);lvKey=k}
- const vis=P.showd?Fp.D:P.showm?Fp.M:null,c=compose(lv,dmGet(),vis,pw,ph,P.mask);
- vctx.putImageData(vis?c:detail(c,pw,ph),0,0);
+ const dm=dmGet(),vis=P.showd?Fp.D:P.showm?Fp.M:null;
+ vctx.putImageData(vis?visImg(vis,pw,ph):pipeline(lv,dm,pw,ph,C1,P.mask),0,0);
+ drawRing();
+}
+function drawRing(){
  if(P.tool!=='focus')return;
  const x=P.fx*pw,y=P.fy*ph,q=1/(Z*FS);vctx.lineWidth=3*q;vctx.strokeStyle='rgba(0,0,0,.6)';vctx.beginPath();vctx.arc(x,y,11*q,0,7);vctx.stroke();
  vctx.lineWidth=1.5*q;vctx.strokeStyle='#fff';vctx.beginPath();vctx.arc(x,y,11*q,0,7);vctx.stroke();
@@ -461,7 +520,7 @@ async function load(f){
   const q=Math.min(1,PVCAP/Math.max(orig.width,orig.height));pw=Math.round(orig.width*q);ph=Math.round(orig.height*q);
   const c=document.createElement('canvas');c.width=pw;c.height=ph;const cx=c.getContext('2d',{willReadFrequently:true});
   cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);free(c);
-  view.width=pw;view.height=ph;gcv=null;mcv=null;Fp=null;lv=null;strokes=[];P.fm=false;P.fx=P.fy=.5;
+  view.width=pw;view.height=ph;src2=null;Fd=null;gcv=null;mcv=null;Fp=null;lv=null;strokes=[];P.fm=false;P.fx=P.fy=.5;
   $('empty').hidden=true;view.hidden=false;$('zb').hidden=false;Z=1;layout();render();
  }catch(e){alert('Não foi possível abrir esta imagem.');return}
  busy(true);try{await detect()}
@@ -543,7 +602,7 @@ $('exp_btn').addEventListener('click',()=>{
    if(mcv){const b=bgW(Fw),b8=new Uint8Array(b.length);for(let i=0;i<b.length;i++)b8[i]=b[i]*255;
     const u=upGray(b8,d.W,d.H,w,h);bw=new Float32Array(u.length);for(let i=0;i<u.length;i++)bw[i]=u[i]/255}
   }else{const Fe=fieldsAt(w,h,src),fe=pickFocus(Fe,w,h);dm=blurMap(Fe,fe);if(mcv)bw=bgW(Fe)}
-  const out=detail(compose(makeLevels(src,w,h,bw),dm,null,w,h,false),w,h);
+  const out=pipeline(makeLevels(src,w,h,bw),dm,w,h,{},false);
   const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(out,0,0);
   const png=$('fmt').value==='png',type=png?'image/png':'image/jpeg',name='foto-lensblur.'+(png?'png':'jpg');
   c.toBlob(blob=>{
@@ -575,7 +634,7 @@ function setupPreview(){
  const q=Math.min(1,PVCAP/Math.max(orig.width,orig.height));pw=Math.round(orig.width*q);ph=Math.round(orig.height*q);
  const c=document.createElement('canvas');c.width=pw;c.height=ph;const cx=c.getContext('2d',{willReadFrequently:true});
  cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);free(c);
- view.width=pw;view.height=ph;lv=null;Fp=null;$('empty').hidden=true;view.hidden=false;$('zb').hidden=false;Z=1;layout();
+ view.width=pw;view.height=ph;src2=null;Fd=null;lv=null;Fp=null;$('empty').hidden=true;view.hidden=false;$('zb').hidden=false;Z=1;layout();
 }
 function syncUI(){
  document.querySelectorAll('input[data-k]').forEach(el=>{const k=el.dataset.k;if(k in P){el.value=P[k];$('v_'+k).textContent=P[k]}});
