@@ -52,19 +52,21 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 #cmp{position:absolute;right:12px;bottom:12px;z-index:2;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 18px;font-weight:600;user-select:none;-webkit-user-select:none;touch-action:none}
 #cmp:active{background:var(--acc);color:#fff;border-color:var(--acc)}
 .hh{display:flex;justify-content:space-between;align-items:center;color:var(--mut);padding:2px 0 6px}
-#hpick{width:44px;height:44px;border-radius:10px;padding:0;display:grid;place-items:center}
-#hpick svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#hpick{width:34px;height:34px;flex:none;border-radius:9px;padding:0;display:grid;place-items:center}
+#hpick svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 #hpick.on{border-color:var(--acc);color:var(--acc)}
-#hdots{display:flex;justify-content:space-between;margin:8px 2px 16px}
-.dotb{width:34px;height:34px;border-radius:50%;border:3px solid var(--c);background:transparent;padding:0;position:relative}
+.hrow{display:flex;align-items:center;margin:4px 0 10px}
+#hdots{flex:1;display:flex;justify-content:space-between;margin:0 10px 0 2px}
+.dotb{width:28px;height:28px;border-radius:50%;border:2.5px solid var(--c);background:transparent;padding:0;position:relative}
 .dotb.on{background:var(--c)}
-.dotb.on::after{content:"";position:absolute;inset:0;margin:auto;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
-.sl.hs{margin-bottom:20px}
-.sl.hs span{font-size:14px;margin-bottom:8px}
-input[type=range].g{-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:linear-gradient(var(--ink),var(--ink)) center/2px 100% no-repeat,var(--g);margin:10px 0}
+.dotb.on::after{content:"";position:absolute;inset:0;margin:auto;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.sl.hs{margin-bottom:6px}
+.sl.hs span{font-size:13px;margin-bottom:2px}
+@media (max-height:700px){.sl.hs{margin-bottom:2px}.hrow{margin:2px 0 6px}.dotb{width:26px;height:26px}}
+input[type=range].g{-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:linear-gradient(var(--ink),var(--ink)) center/2px 100% no-repeat,var(--g);margin:9px 0}
 input[type=range].g::-webkit-slider-runnable-track{background:transparent;height:4px}
 input[type=range].g::-moz-range-track{background:transparent;height:4px}
-input[type=range].g::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:var(--panel);border:3px solid var(--mut)}
+input[type=range].g::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--panel);border:3px solid var(--mut)}
 input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--panel);border:3px solid var(--mut)}
 #llist{margin:8px 0 12px}
 .li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:var(--bg)}
@@ -96,8 +98,7 @@ input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;b
   <div class="panes" id="panes">
     <section class="pane on" id="p_adj"><div id="adj"></div></section>
     <section class="pane" id="p_hsl">
-      <div class="hh"><span>Mistura de cores</span><button id="hpick" title="Escolher a cor tocando na foto"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21"/></svg></button></div>
-      <div id="hdots"></div>
+      <div class="hrow"><div id="hdots"></div><button id="hpick" title="Escolher a cor tocando na foto"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21"/></svg></button></div>
       <div id="hsl"></div>
     </section>
     <section class="pane" id="p_blur">
@@ -574,7 +575,7 @@ function updEdt(){const e=$('edt');
  const b=$('eb');if(b)b.onclick=()=>{curL=null;afterSel()}}
 function afterSel(){syncSliders();drawHSL();drawLayers();updEdt();schedule()}
 function drawLayers(){
- $('llist').innerHTML='<div class="li'+(curL?'':' on')+'" data-i="-1"><span>Imagem inteira</span><b>base</b></div>'+layers.map((L,i)=>`<div class="li${L===curL?' on':''}" data-i="${i}"><input type="checkbox" class="lvis" ${L.vis?'checked':''} aria-label="Mostrar"><span>${L.name}</span><b>${L.op}%</b></div>`).join('');
+ $('llist').innerHTML=layers.map((L,i)=>`<div class="li${L===curL?' on':''}" data-i="${i}"><input type="checkbox" class="lvis" ${L.vis?'checked':''} aria-label="Mostrar"><span>${L.name}</span><b>${L.op}%</b></div>`).reverse().join('')+'<div class="li'+(curL?'':' on')+'" data-i="-1"><span>Imagem inteira</span><b>base</b></div>';
  document.querySelectorAll('#llist .li').forEach(d=>d.addEventListener('click',e=>{const i=+d.dataset.i;
   if(e.target.classList.contains('lvis')){layers[i].vis=e.target.checked;schedule();return}
   curL=i<0?null:layers[i];afterSel()}));
