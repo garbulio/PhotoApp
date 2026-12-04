@@ -49,8 +49,9 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 #ld .spin{width:46px;height:46px;border-radius:50%;border:5px solid rgba(255,255,255,.3);border-top-color:#fff;animation:sp .8s linear infinite;will-change:transform}
 #ldt{font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.7);max-width:260px}
 @keyframes sp{to{transform:rotate(360deg)}}
-#cmp{position:absolute;right:12px;bottom:12px;z-index:2;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 18px;font-weight:600;user-select:none;-webkit-user-select:none;touch-action:none}
-#cmp:active{background:var(--acc);color:#fff;border-color:var(--acc)}
+#cmp{position:absolute;right:12px;bottom:12px;z-index:2;width:44px;height:44px;padding:0;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;user-select:none;-webkit-user-select:none;touch-action:none}
+#cmp svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#cmp:active,#cmp.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .hh{display:flex;justify-content:space-between;align-items:center;color:var(--mut);padding:2px 0 6px}
 #hpick{width:34px;height:34px;flex:none;border-radius:9px;padding:0;display:grid;place-items:center}
 #hpick svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
@@ -90,7 +91,7 @@ input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;b
     <div id="bc"></div>
     <div id="ld" hidden><div class="spin"></div><div id="ldt">Carregando…</div></div>
     <div id="zb" hidden><button id="zout">−</button><span id="zpct">100%</span><button id="zin">+</button><button id="zfit">Ajustar</button></div>
-    <button id="cmp" hidden title="Segure para ver o antes (tecla B)">Antes</button>
+    <button id="cmp" hidden title="Segure para ver o antes (tecla B)" aria-label="Antes e depois — segure para ver o antes"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.2"/><path d="M12 4v16"/><path d="M5.2 4H12v16H5.2A2.2 2.2 0 0 1 3 17.8V6.2A2.2 2.2 0 0 1 5.2 4z" fill="currentColor" stroke="none"/></svg></button>
   </main>
   <aside class="panel">
   <div id="st" class="hint">Abra uma foto para começar.</div>
@@ -172,7 +173,7 @@ for(const g in SL)$(g).innerHTML=SL[g].map(([k,l,a,b])=>`<label class="sl"><span
 document.querySelectorAll('input[data-k]').forEach(el=>el.addEventListener('input',()=>{tgt(el.dataset.k)[el.dataset.k]=+el.value;$('v_'+el.dataset.k).textContent=el.value;markDraft();schedule()}));
 ['fg','inv','mask','showd','showm'].forEach(k=>$(k).addEventListener('change',e=>{P[k]=e.target.checked;if(k==='inv')refocus(true);schedule()}));
 $('autof').addEventListener('click',()=>{P.fm=false;refocus(false);schedule()});
-const bf=v=>{if(P.before!==v){P.before=v;render()}};
+const bf=v=>{if(P.before!==v){P.before=v;$('cmp').classList.toggle('on',v);render()}};
 $('cmp').addEventListener('pointerdown',e=>{e.preventDefault();bf(true)});
 ['pointerup','pointerleave','pointercancel'].forEach(n=>$('cmp').addEventListener(n,()=>bf(false)));
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='b'&&!e.repeat&&e.target.tagName!=='INPUT')bf(true)});
@@ -641,7 +642,7 @@ async function load(f){
   const c=document.createElement('canvas');c.width=pw;c.height=ph;const cx=c.getContext('2d',{willReadFrequently:true});
   cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);free(c);
   view.width=pw;view.height=ph;src2=null;Fd=null;gcv=null;mcv=null;Fp=null;lv=null;strokes=[];layers=[];curL=null;lcount=0;drawLayers();updEdt();syncSliders();P.fm=false;P.fx=P.fy=.5;
-  $('empty').hidden=true;view.hidden=false;$('zb').hidden=$('cmp').hidden=false;Z=1;layout();render();
+  $('empty').hidden=true;view.hidden=false;$('zb').hidden=$('cmp').hidden=false;Z=1;layout();fillWidth();render();
  }catch(e){alert('Não foi possível abrir esta imagem.');return}
  busy(true);try{await detect()}
  catch(e){busy(false);console.error(e);setSt('Falha na '+(e.message||e)+'. Abra a página pelo seu site (https), sem bloqueador de anúncios/rastreamento, e com internet.')}
@@ -652,6 +653,9 @@ stage.addEventListener('dragover',e=>e.preventDefault());
 stage.addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files[0])});
 const stg=$('stage');
 function layout(){const W=stg.clientWidth,H=stg.clientHeight;FS=Math.min(1,(W-24)/pw,(H-24)/ph);view.style.width=pw*FS+'px';view.style.height=ph*FS+'px';clampView();applyView()}
+function fillWidth(){ /* abre a foto preenchendo a largura da área (de borda a borda), centralizada na vertical */
+ const W=stg.clientWidth,H=stg.clientHeight;Z=Math.min(16,Math.max(1,W/(pw*FS)));
+ TY=(H-ph*FS*Z)/2;clampView();applyView()}
 function clampView(){const W=stg.clientWidth,H=stg.clientHeight,cw=pw*FS*Z,ch=ph*FS*Z;
  TX=cw<=W?(W-cw)/2:Math.min(0,Math.max(W-cw,TX));TY=ch<=H?(H-ch)/2:Math.min(0,Math.max(H-ch,TY))}
 function applyView(){view.style.transform=`translate(${TX}px,${TY}px) scale(${Z})`;if(!pan)view.style.cursor=curCursor();$('zpct').textContent=Math.round(Z*FS*100)+'%'}
@@ -758,7 +762,7 @@ function setupPreview(){
  const q=Math.min(1,PVCAP/Math.max(orig.width,orig.height));pw=Math.round(orig.width*q);ph=Math.round(orig.height*q);
  const c=document.createElement('canvas');c.width=pw;c.height=ph;const cx=c.getContext('2d',{willReadFrequently:true});
  cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);free(c);
- view.width=pw;view.height=ph;src2=null;Fd=null;lv=null;Fp=null;$('empty').hidden=true;view.hidden=false;$('zb').hidden=$('cmp').hidden=false;Z=1;layout();
+ view.width=pw;view.height=ph;src2=null;Fd=null;lv=null;Fp=null;$('empty').hidden=true;view.hidden=false;$('zb').hidden=$('cmp').hidden=false;Z=1;layout();fillWidth();
 }
 function syncUI(){
  syncSliders();
