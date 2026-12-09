@@ -19,8 +19,9 @@ body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system
 .panes{flex:1;min-height:0;overflow-y:auto;padding:4px 14px 12px}
 .pane{display:none}.pane.on{display:block}
 #st{flex:none;padding:8px 14px 0;margin:0}
-#tabbar{display:flex;flex:none;border-top:1px solid var(--line);background:var(--panel)}
-#tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:0;background:transparent;padding:8px 2px;font-size:11px;color:var(--mut)}
+#tabbar{display:flex;flex:none;border-top:1px solid var(--line);background:var(--panel);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+#tabbar::-webkit-scrollbar{display:none}
+#tabbar button{flex:0 0 auto;min-width:72px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:0;background:transparent;padding:8px 2px;font-size:11px;color:var(--mut)}
 #tabbar button.on{color:var(--acc)}
 #tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #tb{position:absolute;left:12px;top:12px;z-index:2}
@@ -76,6 +77,9 @@ input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;b
 #edt{flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 14px;font-size:12px;color:var(--acc)}
 #edt button{padding:2px 8px;font-size:12px}
 #ladd{padding:8px 12px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}.chips button{flex:none;padding:6px 12px}
+.chips button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
 #zb{position:absolute;left:12px;bottom:12px;display:flex;gap:4px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;z-index:2}
 #zb button{padding:4px 10px}#zb span{min-width:48px;text-align:center;font-size:12px;color:var(--mut)}
 @supports(height:100dvh){.app{height:100dvh}}
@@ -123,6 +127,14 @@ input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;b
       <label class="ck"><input type="checkbox" id="showm"> Ver assunto detectado</label>
     </section>
     <section class="pane" id="p_fx"><div id="fx"></div></section>
+    <section class="pane" id="p_geo">
+      <div class="hint">Arraste as alças na foto para cortar. O corte se ajusta sozinho para não deixar cantos vazios.</div>
+      <div class="chips" id="arow"><button data-ar="free" class="on">Livre</button><button data-ar="orig">Original</button><button data-ar="1">1:1</button><button data-ar="0.8">4:5</button><button data-ar="1.25">5:4</button><button data-ar="0.75">3:4</button><button data-ar="1.3333333">4:3</button><button data-ar="0.6666667">2:3</button><button data-ar="1.5">3:2</button><button data-ar="0.5625">9:16</button><button data-ar="1.7777778">16:9</button></div>
+      <div id="geo"></div>
+      <div class="row"><button id="gl">↺ 90°</button><button id="gr">↻ 90°</button></div>
+      <div class="row"><button id="gfh">⇋ Espelhar</button><button id="gfv">⇅ Espelhar</button></div>
+      <div class="row"><button id="grst">Redefinir corte e rotação</button></div>
+    </section>
     <section class="pane" id="p_lay">
       <div class="hh"><span>Camadas</span><button id="ladd">+ Nova camada</button></div>
       <div class="hint">Cada camada tem seus próprios ajustes e uma máscara: o efeito só vale onde você pintar.</div>
@@ -145,7 +157,7 @@ input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;b
       <div class="hint">Salva em resolução total (até 2400 px no lado maior no computador e 1800 px no celular) com todos os ajustes e o desfoque aplicados. O resultado abre numa janela: no celular use “Salvar / Compartilhar” para enviar direto à galeria.</div>
     </section>
   </div>
-  <nav id="tabbar"><button data-tab="adj" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Ajustes</span></button><button data-tab="hsl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="8.2" r="1.5"/><circle cx="8.6" cy="14" r="1.5"/><circle cx="15.4" cy="14" r="1.5"/></svg><span>Cor (HSL)</span></button><button data-tab="blur"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5" stroke-dasharray="2.6 2.6"/></svg><span>Desfoque</span></button><button data-tab="fx"><svg viewBox="0 0 24 24"><path d="M11 4l1.8 4.6L17.5 10l-4.7 1.4L11 16l-1.8-4.6L4.5 10l4.7-1.4z"/><path d="M18 15.5l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z"/></svg><span>Efeitos</span></button><button data-tab="lay"><svg viewBox="0 0 24 24"><path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg><span>Camadas</span></button><button data-tab="exp"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v5h14v-5"/></svg><span>Exportar</span></button></nav>
+  <nav id="tabbar"><button data-tab="geo"><svg viewBox="0 0 24 24"><path d="M7 3v14h14"/><path d="M3 7h14v14"/></svg><span>Cortar</span></button><button data-tab="adj" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Ajustes</span></button><button data-tab="hsl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="8.2" r="1.5"/><circle cx="8.6" cy="14" r="1.5"/><circle cx="15.4" cy="14" r="1.5"/></svg><span>Cor (HSL)</span></button><button data-tab="blur"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5" stroke-dasharray="2.6 2.6"/></svg><span>Desfoque</span></button><button data-tab="fx"><svg viewBox="0 0 24 24"><path d="M11 4l1.8 4.6L17.5 10l-4.7 1.4L11 16l-1.8-4.6L4.5 10l4.7-1.4z"/><path d="M18 15.5l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z"/></svg><span>Efeitos</span></button><button data-tab="lay"><svg viewBox="0 0 24 24"><path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg><span>Camadas</span></button><button data-tab="exp"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v5h14v-5"/></svg><span>Exportar</span></button></nav>
 </aside>
 </div>
 
@@ -160,17 +172,18 @@ input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;b
 const MODEL='onnx-community/depth-anything-v2-small';
 const LIB='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
 const $=id=>document.getElementById(id);
-const P={lbrush:30,lmask:false,hb:0,hl:0,sh:0,wt:0,bk:0,shp:0,nr:0,dof:8,tr:40,grow:0,hq:true,blur:15,bokeh:20,pg:60,vib:0,before:false,exp:0,con:0,sat:0,tmp:0,fg:false,inv:false,mask:false,showd:false,showm:false,fm:false,fx:.5,fy:.5,fd:.5,minb:5,brush:30,tool:'focus',clar:0,tex:0,vig:0,vmid:50,hm:'h',hsl:{h:Array(8).fill(0),s:Array(8).fill(0),l:Array(8).fill(0)}};
-let layers=[],curL=null,curTab='adj',lcount=0; /* camadas: declaradas cedo porque o HSL as usa ao abrir */
+const P={rot:0,r90:0,fh:false,fv:false,ar:null,crop:{x0:0,y0:0,x1:1,y1:1},crop0:{x0:0,y0:0,x1:1,y1:1},lbrush:30,lmask:false,hb:0,hl:0,sh:0,wt:0,bk:0,shp:0,nr:0,dof:8,tr:40,grow:0,hq:true,blur:15,bokeh:20,pg:60,vib:0,before:false,exp:0,con:0,sat:0,tmp:0,fg:false,inv:false,mask:false,showd:false,showm:false,fm:false,fx:.5,fy:.5,fd:.5,minb:5,brush:30,tool:'focus',clar:0,tex:0,vig:0,vmid:50,hm:'h',hsl:{h:Array(8).fill(0),s:Array(8).fill(0),l:Array(8).fill(0)}};
+let layers=[],curL=null,curTab='adj',prevTab='adj',lcount=0,vw=1,vh=1,geoDrag=null; /* camadas: declaradas cedo porque o HSL as usa ao abrir */
 const SL={
  dep:[['dof','Zona nítida (profundidade de campo)',0,100],['tr','Suavidade da transição',0,100],['pg','Progressão perto → longe',0,100],['minb','Desfoque mínimo do fundo',0,100],['grow','Borda do assunto (contrair / expandir)',-50,50]],
  len:[['blur','Intensidade do desfoque',0,100],['bokeh','Brilho do bokeh',0,100]],
  adj:[['exp','Exposição',-100,100],['con','Contraste',-100,100],['hl','Realces',-100,100],['sh','Sombras',-100,100],['wt','Brancos',-100,100],['bk','Pretos',-100,100],['tmp','Temperatura',-100,100],['vib','Vibração',-100,100],['sat','Saturação',-100,100]],
+ geo:[['rot','Endireitar (°)',-45,45,0.1]],
  lt:[['lbrush','Tamanho do pincel',3,100]],
  tl:[['brush','Tamanho do pincel',3,100]],
  fx:[['clar','Clareza',-100,100],['tex','Textura',-100,100],['shp','Nitidez',0,100],['nr','Ruído (redução)',0,100],['vig','Vinheta',-100,100],['vmid','Ponto central da vinheta',0,100]]};
-for(const g in SL)$(g).innerHTML=SL[g].map(([k,l,a,b])=>`<label class="sl"><span>${l}<b id="v_${k}">${P[k]}</b></span><input type="range" min="${a}" max="${b}" value="${P[k]}" data-k="${k}"></label>`).join('');
-document.querySelectorAll('input[data-k]').forEach(el=>el.addEventListener('input',()=>{tgt(el.dataset.k)[el.dataset.k]=+el.value;$('v_'+el.dataset.k).textContent=el.value;markDraft();schedule()}));
+for(const g in SL)$(g).innerHTML=SL[g].map(([k,l,a,b,st])=>`<label class="sl"><span>${l}<b id="v_${k}">${P[k]}</b></span><input type="range" min="${a}" max="${b}" step="${st||1}" value="${P[k]}" data-k="${k}"></label>`).join('');
+document.querySelectorAll('input[data-k]').forEach(el=>el.addEventListener('input',()=>{tgt(el.dataset.k)[el.dataset.k]=+el.value;$('v_'+el.dataset.k).textContent=el.value;if(el.dataset.k==='rot')geoChanged();markDraft();schedule()}));
 ['fg','inv','mask','showd','showm'].forEach(k=>$(k).addEventListener('change',e=>{P[k]=e.target.checked;if(k==='inv')refocus(true);schedule()}));
 $('autof').addEventListener('click',()=>{P.fm=false;refocus(false);schedule()});
 const bf=v=>{if(P.before!==v){P.before=v;$('cmp').classList.toggle('on',v);render()}};
@@ -208,7 +221,11 @@ document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click
  document.querySelectorAll('#tabbar button').forEach(x=>x.classList.toggle('on',x===b));
  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p_'+b.dataset.tab));$('panes').scrollTop=0;curTab=b.dataset.tab;
  if((P.tool==='ladd'||P.tool==='lsub')&&curTab!=='lay'){P.tool='focus';toolUI()}
- if(curTab==='lay')drawLayers();updEdt();schedule()}));
+ if(curTab==='lay')drawLayers();updEdt();
+ const was=prevTab;prevTab=curTab;
+ if(pd&&(curTab==='geo')!==(was==='geo')){syncView(true);if(curTab==='geo'){Z=1;clampView();applyView()}else fillWidth()}
+ if(curTab==='geo')geoUI();
+ b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});schedule()}));
 function toolUI(){document.querySelectorAll('#tools button,#ltools button').forEach(x=>x.classList.toggle('on',x.dataset.tool===P.tool));view.style.cursor=curCursor();hideBC()}
 document.querySelectorAll('#tools button,#ltools button').forEach(b=>b.addEventListener('click',()=>{P.tool=b.dataset.tool;toolUI();schedule()}));
 $('undo').addEventListener('click',()=>{strokes.pop();refreshM();lv=null;refocus(false);schedule()});
@@ -509,10 +526,9 @@ function detailField(src,w,h,dm){ /* clareza (raio 2,5%), textura (0,4%), nitide
 function finish(src,dd,dm,w,h,mask){ /* último passo (por pixel): exposição, tom, cor, HSL, vinheta */
  const out=new ImageData(w,h),o=out.data,n=w*h,ex=Math.pow(2,P.exp/60),cf=1+P.con/100,sa=1+P.sat/100,tm=P.tmp*.3,vb=P.vib/100,
   th=P.hl/100*.35,ts=P.sh/100*.35,tw=P.wt/100*.25,tb=P.bk/100*.25,ton=!!(th||ts||tw||tb),H=P.hsl,
-  hon=[...H.h,...H.s,...H.l].some(v=>v),vg=P.vig/100,vm=P.vmid/100*.8;
- let LUT=null,nx2=null,ny2=null;
+  hon=[...H.h,...H.s,...H.l].some(v=>v);
+ let LUT=null;
  if(ton){LUT=new Float32Array(256);for(let i=0;i<256;i++){const y=i/255;LUT[i]=(th*sm(.4,1,y)+ts*sm(.6,0,y)+tw*sm(.72,1,y)+tb*sm(.3,0,y))*178}}
- if(vg){nx2=new Float32Array(w);ny2=new Float32Array(h);for(let x=0;x<w;x++){const v=(x+.5)/w*2-1;nx2[x]=v*v}for(let y=0;y<h;y++){const v=(y+.5)/h*2-1;ny2[y]=v*v}}
  for(let i=0,p=0,x=0,y=0;i<n;i++,p+=4){
   let r=src[p],g=src[p+1],bl=src[p+2];
   if(dd){const v=dd[i]*255;r+=v;g+=v;bl+=v}
@@ -524,13 +540,115 @@ function finish(src,dd,dm,w,h,mask){ /* último passo (por pixel): exposição, 
    else k=1+vb*(.3+.7*sat);
    const l2=.299*r+.587*g+.114*bl;r=l2+(r-l2)*k;g=l2+(g-l2)*k;bl=l2+(bl-l2)*k}
   if(hon){r=r<0?0:r>255?255:r;g=g<0?0:g>255?255:g;bl=bl<0?0:bl>255?255:bl;hsl(r,g,bl,H);r=T[0];g=T[1];bl=T[2]}
-  if(vg){const v=sm(vm,1,Math.sqrt(nx2[x]+ny2[y])*.70711);
-   if(vg<0){const q=1+vg*v;r*=q;g*=q;bl*=q}else{const q=vg*v;r+=(255-r)*q;g+=(255-g)*q;bl+=(255-bl)*q}}
   if(mask){const m=.55*dm[i]/255;r=r*(1-m)+255*m;g*=1-m;bl*=1-m}
   o[p]=r;o[p+1]=g;o[p+2]=bl;o[p+3]=255;
   if(++x===w){x=0;y++}}
  return out;
 }
+const FULLR={x0:0,y0:0,x1:1,y1:1};
+function oriDims(Ws,Hs){return(P.r90&1)?[Hs,Ws]:[Ws,Hs]}
+function mapG(a,b,sw,sh,cr){ /* ponto (a,b) da tela [0..1] → posição na foto de origem [0..1]. Ordem: girar 90° → espelhar → endireitar → cortar */
+ const odd=P.r90&1,Wd=odd?sh:sw,Hd=odd?sw:sh;
+ const X=(cr.x0+(cr.x1-cr.x0)*a)*Wd,Y=(cr.y0+(cr.y1-cr.y0)*b)*Hd;
+ const th=P.rot*Math.PI/180,c=Math.cos(th),s=Math.sin(th),cx=Wd/2,cy=Hd/2,dx=X-cx,dy=Y-cy;
+ let x=cx+dx*c+dy*s,y=cy-dx*s+dy*c;
+ if(P.fh)x=Wd-x;if(P.fv)y=Hd-y;
+ let u,v;switch(P.r90&3){case 1:u=y;v=sh-x;break;case 2:u=sw-x;v=sh-y;break;case 3:u=sw-y;v=x;break;default:u=x;v=y}
+ return[u/sw,v/sh]}
+function gIdent(){const c=P.crop;return!(P.r90&3)&&!P.fh&&!P.fv&&Math.abs(P.rot)<1e-6&&c.x0<1e-6&&c.y0<1e-6&&c.x1>1-1e-6&&c.y1>1-1e-6}
+function viewCrop(){return curTab==='geo'?FULLR:P.crop}
+function viewDims(){const[Wd,Hd]=oriDims(pw,ph),r=viewCrop();return[Math.max(1,Math.round((r.x1-r.x0)*Wd)),Math.max(1,Math.round((r.y1-r.y0)*Hd))]}
+function syncView(force){const[w,h]=viewDims();if(force||w!==vw||h!==vh){vw=w;vh=h;view.width=w;view.height=h;layout()}}
+function d2s(a,b){return mapG(a,b,pw,ph,viewCrop())}
+function s2d(u,v){const c=viewCrop(),m0=mapG(0,0,pw,ph,c),m1=mapG(1,0,pw,ph,c),m2=mapG(0,1,pw,ph,c),
+ A0=m1[0]-m0[0],A1=m1[1]-m0[1],B0=m2[0]-m0[0],B1=m2[1]-m0[1],det=A0*B1-A1*B0,du=u-m0[0],dv=v-m0[1];
+ return[(du*B1-B0*dv)/det,(A0*dv-A1*du)/det]}
+function warp(src,sw,sh,ow,oh,cr){ /* reamostragem bilinear; cantos fora da foto ficam transparentes */
+ const out=new ImageData(ow,oh),o=out.data,m0=mapG(0,0,sw,sh,cr),m1=mapG(1,0,sw,sh,cr),m2=mapG(0,1,sw,sh,cr);
+ const ux=(m1[0]-m0[0])/ow*sw,uy=(m2[0]-m0[0])/oh*sw,vx=(m1[1]-m0[1])/ow*sh,vy=(m2[1]-m0[1])/oh*sh;
+ const u0=m0[0]*sw+(ux+uy)/2-.5,v0=m0[1]*sh+(vx+vy)/2-.5,mx=sw-1,my=sh-1;
+ for(let j=0;j<oh;j++){let u=u0+uy*j,v=v0+vy*j,p=j*ow*4;
+  for(let i=0;i<ow;i++,u+=ux,v+=vx,p+=4){
+   if(u<-1||v<-1||u>sw||v>sh)continue;
+   let x0=Math.floor(u),y0=Math.floor(v);const fx=u-x0,fy=v-y0;let x1=x0+1,y1=y0+1;
+   x0=x0<0?0:x0>mx?mx:x0;x1=x1<0?0:x1>mx?mx:x1;y0=y0<0?0:y0>my?my:y0;y1=y1<0?0:y1>my?my:y1;
+   const a=(y0*sw+x0)*4,b=(y0*sw+x1)*4,c=(y1*sw+x0)*4,d=(y1*sw+x1)*4,w00=(1-fx)*(1-fy),w10=fx*(1-fy),w01=(1-fx)*fy,w11=fx*fy;
+   o[p]=src[a]*w00+src[b]*w10+src[c]*w01+src[d]*w11;o[p+1]=src[a+1]*w00+src[b+1]*w10+src[c+1]*w01+src[d+1]*w11;o[p+2]=src[a+2]*w00+src[b+2]*w10+src[c+2]*w01+src[d+2]*w11;o[p+3]=255}}
+ return out}
+function vignette(img){ /* depois do corte: centrada na área cortada */
+ const w=img.width,h=img.height,o=img.data,vg=P.vig/100,vm=P.vmid/100*.8,nx2=new Float32Array(w),ny2=new Float32Array(h);
+ for(let x=0;x<w;x++){const v=(x+.5)/w*2-1;nx2[x]=v*v}for(let y=0;y<h;y++){const v=(y+.5)/h*2-1;ny2[y]=v*v}
+ for(let y=0,p=0;y<h;y++){const ny=ny2[y];for(let x=0;x<w;x++,p+=4){if(!o[p+3])continue;const v=sm(vm,1,Math.sqrt(nx2[x]+ny)*.70711);
+  if(vg<0){const q=1+vg*v;o[p]*=q;o[p+1]*=q;o[p+2]*=q}else{const q=vg*v;o[p]+=(255-o[p])*q;o[p+1]+=(255-o[p+1])*q;o[p+2]+=(255-o[p+2])*q}}}}
+function paint(img,sw,sh,half){ /* geometria + vinheta + desenho no canvas */
+ const geo=curTab==='geo',cr=geo?FULLR:P.crop,ident=!geo&&gIdent(),k=half?.5:1;
+ let id=img;
+ if(!ident)id=warp(img.data,sw,sh,Math.max(1,Math.round(vw*k)),Math.max(1,Math.round(vh*k)),cr);
+ if(P.vig){if(id===img){const c=new ImageData(id.width,id.height);c.data.set(id.data);id=c}vignette(id)}
+ if(half){if(!dcv)dcv=document.createElement('canvas');if(dcv.width!==id.width||dcv.height!==id.height){dcv.width=id.width;dcv.height=id.height}
+  dcv.getContext('2d').putImageData(id,0,0);vctx.clearRect(0,0,vw,vh);vctx.drawImage(dcv,0,0,vw,vh)}
+ else vctx.putImageData(id,0,0)}
+function validRect(r,sw,sh){const e=1e-4;for(const[a,b]of[[0,0],[1,0],[0,1],[1,1]]){const m=mapG(a,b,sw,sh,r);if(m[0]<-e||m[0]>1+e||m[1]<-e||m[1]>1+e)return false}return true}
+function fitRect(r){ /* encolhe o corte (mesma proporção) até caber na foto girada; pode se aproximar do centro se render um corte maior */
+ if(validRect(r,pw,ph))return r;
+ const hw=(r.x1-r.x0)/2,hh=(r.y1-r.y0)/2,cx0=(r.x0+r.x1)/2,cy0=(r.y0+r.y1)/2,mk=(s,x,y)=>({x0:x-hw*s,y0:y-hh*s,x1:x+hw*s,y1:y+hh*s});let best=null;
+ for(const t of[0,.25,.5,.75,1]){const x=cx0+(.5-cx0)*t,y=cy0+(.5-cy0)*t;if(!validRect(mk(.002,x,y),pw,ph))continue;
+  let lo=0,hi=1;for(let i=0;i<22;i++){const m=(lo+hi)/2;if(validRect(mk(m,x,y),pw,ph))lo=m;else hi=m}
+  if(!best||lo>best.s*1.03)best={s:lo,x,y}}
+ return best?mk(best.s,best.x,best.y):mk(.002,.5,.5)}
+function clampRect(old,nw){
+ if(validRect(nw,pw,ph))return nw;
+ const L=t=>({x0:old.x0+(nw.x0-old.x0)*t,y0:old.y0+(nw.y0-old.y0)*t,x1:old.x1+(nw.x1-old.x1)*t,y1:old.y1+(nw.y1-old.y1)*t});
+ let lo=0,hi=1;for(let i=0;i<22;i++){const m=(lo+hi)/2;if(validRect(L(m),pw,ph))lo=m;else hi=m}return L(lo)}
+function geoChanged(){P.crop=fitRect(P.crop0);syncView();geoUI();schedule()}
+function resetGeo(apply){P.rot=0;P.r90=0;P.fh=P.fv=false;P.ar=null;P.crop={...FULLR};P.crop0={...FULLR};if(apply){syncSliders();geoChanged()}}
+function setAspect(kind){const[Wd,Hd]=oriDims(pw,ph);let ar=null;if(kind==='orig')ar=Wd/Hd;else if(kind!=='free')ar=+kind;P.ar=ar;
+ if(ar){const hw0=Math.min(Wd/2,Hd/2*ar),hh0=hw0/ar;P.crop0={x0:.5-hw0/Wd,x1:.5+hw0/Wd,y0:.5-hh0/Hd,y1:.5+hh0/Hd}}
+ geoChanged()}
+function rot90(d){const f=r=>d>0?{x0:1-r.y1,x1:1-r.y0,y0:r.x0,y1:r.x1}:{x0:r.y0,x1:r.y1,y0:1-r.x1,y1:1-r.x0};
+ P.crop=f(P.crop);P.crop0=f(P.crop0);P.r90=(P.r90+(d>0?1:3))&3;if(P.ar)P.ar=1/P.ar;geoChanged()}
+function flip(k){const f=r=>k==='h'?{x0:1-r.x1,x1:1-r.x0,y0:r.y0,y1:r.y1}:{x0:r.x0,x1:r.x1,y0:1-r.y1,y1:1-r.y0};
+ P.crop=f(P.crop);P.crop0=f(P.crop0);if(k==='h')P.fh=!P.fh;else P.fv=!P.fv;P.rot=-P.rot;syncSliders();geoChanged()}
+function geoUI(){const[Wd,Hd]=oriDims(pw||1,ph||1);
+ document.querySelectorAll('#arow button').forEach(b=>{const v=b.dataset.ar;
+  b.classList.toggle('on',v==='free'?!P.ar:!!P.ar&&Math.abs(P.ar-(v==='orig'?Wd/Hd:+v))<1e-3)})}
+function geoStart(e){
+ if(!pd)return false;const[a,b]=dpos(e),r=P.crop,q=1/(Z*FS),tx=22*q/vw,ty=22*q/vh;
+ const nl=Math.abs(a-r.x0)<=tx,nr=Math.abs(a-r.x1)<=tx,nt=Math.abs(b-r.y0)<=ty,nb=Math.abs(b-r.y1)<=ty,
+  inX=a>=r.x0-tx&&a<=r.x1+tx,inY=b>=r.y0-ty&&b<=r.y1+ty;let m=null;
+ if(nt&&nl)m='tl';else if(nt&&nr)m='tr';else if(nb&&nl)m='bl';else if(nb&&nr)m='br';
+ else if(nl&&inY)m='l';else if(nr&&inY)m='r';else if(nt&&inX)m='t';else if(nb&&inX)m='b';
+ else if(a>r.x0&&a<r.x1&&b>r.y0&&b<r.y1)m='mv';
+ if(!m)return false;geoDrag={mode:m,r0:{...r},last:{...r},a0:a,b0:b};return true}
+function geoMove(e){
+ const[a,b]=dpos(e),o=geoDrag.r0,[Wd,Hd]=oriDims(pw,ph),m=geoDrag.mode;let n={...o};
+ if(m==='mv'){const dx=a-geoDrag.a0,dy=b-geoDrag.b0;n={x0:o.x0+dx,x1:o.x1+dx,y0:o.y0+dy,y1:o.y1+dy};
+  const L=geoDrag.last;
+  if(!validRect(n,pw,ph)){const tx={x0:n.x0,x1:n.x1,y0:L.y0,y1:L.y1},ty={x0:L.x0,x1:L.x1,y0:n.y0,y1:n.y1};
+   n=validRect(tx,pw,ph)?tx:validRect(ty,pw,ph)?ty:clampRect(L,n)}}
+ else{
+  if(m.includes('l'))n.x0=Math.min(a,o.x1-.04);if(m.includes('r'))n.x1=Math.max(a,o.x0+.04);
+  if(m.includes('t'))n.y0=Math.min(b,o.y1-.04);if(m.includes('b'))n.y1=Math.max(b,o.y0+.04);
+  if(P.ar){const ar=P.ar;let w=(n.x1-n.x0)*Wd,h=(n.y1-n.y0)*Hd;
+   if(m.length===2){const ax=m.includes('l')?o.x1:o.x0,ay=m.includes('t')?o.y1:o.y0;
+    if(w/h>ar)w=h*ar;else h=w/ar;
+    n.x0=m.includes('l')?ax-w/Wd:ax;n.x1=m.includes('l')?ax:ax+w/Wd;n.y0=m.includes('t')?ay-h/Hd:ay;n.y1=m.includes('t')?ay:ay+h/Hd}
+   else if(m==='l'||m==='r'){h=w/ar;const cy=(o.y0+o.y1)/2;n.y0=cy-h/Hd/2;n.y1=cy+h/Hd/2}
+   else{w=h*ar;const cx=(o.x0+o.x1)/2;n.x0=cx-w/Wd/2;n.x1=cx+w/Wd/2}}
+  if(n.x1-n.x0<.04||n.y1-n.y0<.04)return;
+  n=clampRect(geoDrag.last,n)}
+ geoDrag.last=n;P.crop=n;P.crop0=n;schedule()}
+function drawCrop(){
+ if(curTab!=='geo')return;const q=1/(Z*FS),r=P.crop,x0=r.x0*vw,y0=r.y0*vh,x1=r.x1*vw,y1=r.y1*vh;
+ vctx.fillStyle='rgba(0,0,0,.55)';vctx.fillRect(0,0,vw,y0);vctx.fillRect(0,y1,vw,vh-y1);vctx.fillRect(0,y0,x0,y1-y0);vctx.fillRect(x1,y0,vw-x1,y1-y0);
+ vctx.strokeStyle='#fff';vctx.lineWidth=1.5*q;vctx.strokeRect(x0,y0,x1-x0,y1-y0);
+ vctx.globalAlpha=.5;vctx.lineWidth=.8*q;vctx.beginPath();
+ for(let i=1;i<3;i++){vctx.moveTo(x0+(x1-x0)*i/3,y0);vctx.lineTo(x0+(x1-x0)*i/3,y1);vctx.moveTo(x0,y0+(y1-y0)*i/3);vctx.lineTo(x1,y0+(y1-y0)*i/3)}
+ vctx.stroke();vctx.globalAlpha=1;vctx.lineWidth=3.5*q;vctx.beginPath();const L=Math.min(18*q,(x1-x0)/3,(y1-y0)/3);
+ vctx.moveTo(x0,y0+L);vctx.lineTo(x0,y0);vctx.lineTo(x0+L,y0);vctx.moveTo(x1-L,y0);vctx.lineTo(x1,y0);vctx.lineTo(x1,y0+L);
+ vctx.moveTo(x0,y1-L);vctx.lineTo(x0,y1);vctx.lineTo(x0+L,y1);vctx.moveTo(x1-L,y1);vctx.lineTo(x1,y1);vctx.lineTo(x1,y1-L);
+ const mxx=(x0+x1)/2,myy=(y0+y1)/2,h=Math.min(10*q,L/2);vctx.moveTo(mxx-h,y0);vctx.lineTo(mxx+h,y0);vctx.moveTo(mxx-h,y1);vctx.lineTo(mxx+h,y1);vctx.moveTo(x0,myy-h);vctx.lineTo(x0,myy+h);vctx.moveTo(x1,myy-h);vctx.lineTo(x1,myy+h);
+ vctx.stroke()}
 const LK=['exp','con','hl','sh','wt','bk','tmp','vib','sat'],A=new Float32Array(3);
 function tp(){return curL?curL.adj:P}
 function tgt(k){return(curL&&LK.includes(k))?curL.adj:P}
@@ -588,7 +706,7 @@ function pipeline(lv,dm,w,h,C,mask,ctx){ /* cada etapa é guardada em cache e s�
  if(!C.bn||C.kn!==P.nr){C.bn=P.nr?denoiseRGBA(C.base,w,h):C.base;C.kn=P.nr;C.dd=undefined}
  const kd=P.clar+'|'+P.tex+'|'+P.shp;
  if(C.dd===undefined||C.kd!==kd){C.dd=detailField(C.bn,w,h,dm);C.kd=kd}
- const fk=[P.exp,P.con,P.sat,P.tmp,P.vib,P.hl,P.sh,P.wt,P.bk,P.vig,P.vmid,P.hsl.h.join(),P.hsl.s.join(),P.hsl.l.join(),mask?1:0].join('|');
+ const fk=[P.exp,P.con,P.sat,P.tmp,P.vib,P.hl,P.sh,P.wt,P.bk,P.hsl.h.join(),P.hsl.s.join(),P.hsl.l.join(),mask?1:0].join('|');
  if(!C.fin||C.fk!==fk||C.fb!==C.bn||C.fd!==C.dd||C.fm!==dm){C.fin=finish(C.bn,C.dd,dm,w,h,mask);C.fk=fk;C.fb=C.bn;C.fd=C.dd;C.fm=dm}
  const painting=ctx&&ctx.ov&&curL&&(P.lmask||P.tool==='ladd'||P.tool==='lsub');
  if(!painting&&!layers.some(L=>L.vis&&hasAdj(L.adj)))return C.fin;
@@ -610,24 +728,22 @@ function renderDraft(){ /* prévia rápida: metade da resolução (¼ dos pixels
  const dk=[P.fd,P.dof,P.tr,P.pg,P.minb,P.grow,P.fg,fk].join('|');
  if(!dm2||dm2K!==dk){dm2=blurMap(Fd,P.fd);dm2K=dk}
  const c=pipeline(lv2,dm2,src2.W,src2.H,C2,P.mask,{M:Fd.M,sk:Fd.k+'|'+P.grow,ov:true});
- if(!dcv)dcv=document.createElement('canvas');
- if(dcv.width!==src2.W||dcv.height!==src2.H){dcv.width=src2.W;dcv.height=src2.H}
- dcv.getContext('2d').putImageData(c,0,0);vctx.drawImage(dcv,0,0,pw,ph);drawRing();
+ paint(c,src2.W,src2.H,true);drawRing();drawCrop();
 }
 function render(){
  if(!pd)return;
- if(P.before){vctx.putImageData(pd,0,0);vctx.fillStyle='rgba(0,0,0,.55)';vctx.fillRect(8,8,70,26);vctx.fillStyle='#fff';vctx.font='bold 14px system-ui';vctx.fillText('ANTES',16,26);return}
- if(!gcv||!Fp){vctx.putImageData(pd,0,0);return}
+ if(P.before){paint(pd,pw,ph,false);vctx.fillStyle='rgba(0,0,0,.55)';vctx.fillRect(8,8,70,26);vctx.fillStyle='#fff';vctx.font='bold 14px system-ui';vctx.fillText('ANTES',16,26);return}
+ if(!gcv||!Fp){paint(pd,pw,ph,false);drawCrop();return}
  if(drafting&&!P.showd&&!P.showm&&pw*ph>200000){renderDraft();return}
  const k=P.blur+'|'+P.bokeh+'|'+P.grow;
  if(k!==lvKey||!lv){lv=makeLevels(pd.data,pw,ph,mcv?bgW(Fp):null);lvKey=k}
  const dm=dmGet(),vis=P.showd?Fp.D:P.showm?Fp.M:null;
- vctx.putImageData(vis?visImg(vis,pw,ph):pipeline(lv,dm,pw,ph,C1,P.mask,{M:Fp.M,sk:fVer+'|'+mVer+'|'+P.grow,ov:true}),0,0);
- drawRing();
+ paint(vis?visImg(vis,pw,ph):pipeline(lv,dm,pw,ph,C1,P.mask,{M:Fp.M,sk:fVer+'|'+mVer+'|'+P.grow,ov:true}),pw,ph,false);
+ drawRing();drawCrop();
 }
 function drawRing(){
  if(P.tool!=='focus')return;
- const x=P.fx*pw,y=P.fy*ph,q=1/(Z*FS);vctx.lineWidth=3*q;vctx.strokeStyle='rgba(0,0,0,.6)';vctx.beginPath();vctx.arc(x,y,11*q,0,7);vctx.stroke();
+ const[ra,rb]=s2d(P.fx,P.fy),x=ra*vw,y=rb*vh,q=1/(Z*FS);vctx.lineWidth=3*q;vctx.strokeStyle='rgba(0,0,0,.6)';vctx.beginPath();vctx.arc(x,y,11*q,0,7);vctx.stroke();
  vctx.lineWidth=1.5*q;vctx.strokeStyle='#fff';vctx.beginPath();vctx.arc(x,y,11*q,0,7);vctx.stroke();
 }
 
@@ -641,7 +757,7 @@ async function load(f){
   const q=Math.min(1,PVCAP/Math.max(orig.width,orig.height));pw=Math.round(orig.width*q);ph=Math.round(orig.height*q);
   const c=document.createElement('canvas');c.width=pw;c.height=ph;const cx=c.getContext('2d',{willReadFrequently:true});
   cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);free(c);
-  view.width=pw;view.height=ph;src2=null;Fd=null;gcv=null;mcv=null;Fp=null;lv=null;strokes=[];layers=[];curL=null;lcount=0;drawLayers();updEdt();syncSliders();P.fm=false;P.fx=P.fy=.5;
+  resetGeo();syncView(true);src2=null;Fd=null;gcv=null;mcv=null;Fp=null;lv=null;strokes=[];layers=[];curL=null;lcount=0;drawLayers();updEdt();syncSliders();P.fm=false;P.fx=P.fy=.5;
   $('empty').hidden=true;view.hidden=false;$('zb').hidden=$('cmp').hidden=false;Z=1;layout();fillWidth();render();
  }catch(e){alert('Não foi possível abrir esta imagem.');return}
  busy(true);try{await detect()}
@@ -652,11 +768,11 @@ const stage=$('stage');
 stage.addEventListener('dragover',e=>e.preventDefault());
 stage.addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files[0])});
 const stg=$('stage');
-function layout(){const W=stg.clientWidth,H=stg.clientHeight;FS=Math.min(1,(W-24)/pw,(H-24)/ph);view.style.width=pw*FS+'px';view.style.height=ph*FS+'px';clampView();applyView()}
+function layout(){const W=stg.clientWidth,H=stg.clientHeight;FS=Math.min(1,(W-24)/vw,(H-24)/vh);view.style.width=vw*FS+'px';view.style.height=vh*FS+'px';clampView();applyView()}
 function fillWidth(){ /* abre a foto preenchendo a largura da área (de borda a borda), centralizada na vertical */
- const W=stg.clientWidth,H=stg.clientHeight;Z=Math.min(16,Math.max(1,W/(pw*FS)));
- TY=(H-ph*FS*Z)/2;clampView();applyView()}
-function clampView(){const W=stg.clientWidth,H=stg.clientHeight,cw=pw*FS*Z,ch=ph*FS*Z;
+ const W=stg.clientWidth,H=stg.clientHeight;Z=Math.min(16,Math.max(1,W/(vw*FS)));
+ TY=(H-vh*FS*Z)/2;clampView();applyView()}
+function clampView(){const W=stg.clientWidth,H=stg.clientHeight,cw=vw*FS*Z,ch=vh*FS*Z;
  TX=cw<=W?(W-cw)/2:Math.min(0,Math.max(W-cw,TX));TY=ch<=H?(H-ch)/2:Math.min(0,Math.max(H-ch,TY))}
 function applyView(){view.style.transform=`translate(${TX}px,${TY}px) scale(${Z})`;if(!pan)view.style.cursor=curCursor();$('zpct').textContent=Math.round(Z*FS*100)+'%'}
 function zoomAt(cx,cy,k){const r=stg.getBoundingClientRect(),x=cx-r.left,y=cy-r.top,nz=Math.min(16,Math.max(1,Z*k)),f=nz/Z;
@@ -674,7 +790,8 @@ addEventListener('keyup',e=>{if(e.code==='Space')space=false});
 let drag=false,cur=null,pan=null,pinch=null,bct=0;const ptrs=new Map();
 const bc=$('bc'),isL=()=>P.tool==='ladd'||P.tool==='lsub',isBr=()=>P.tool==='add'||P.tool==='sub'||isL(),hideBC=()=>{bc.style.display='none'};
 const curCursor=()=>P.tool==='pan'?'grab':isBr()?'none':(Z>1?'grab':'crosshair');
-const pos=e=>{const r=view.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]};
+const dpos=e=>{const r=view.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]};
+const pos=e=>{const[a,b]=dpos(e),m=d2s(a,b);return[Math.min(1,Math.max(0,m[0])),Math.min(1,Math.max(0,m[1]))]};
 function setFocusAt(e){const[x,y]=pos(e);P.fx=x;P.fy=y;P.fm=true;refocus(false);schedule()}
 function drawBC(x,y){ /* círculo = alcance real do pincel (diâmetro = brush/100 × 30% do lado menor, × zoom) */
  const d=(isL()?P.lbrush:P.brush)/100*.3*Math.min(pw,ph)*FS*Z;bc.className=(P.tool==='sub'||P.tool==='lsub')?'sub':'add';
@@ -687,6 +804,8 @@ view.addEventListener('pointerdown',e=>{
   if(drag&&cur&&isBr()&&cur.p.length<4){if(isL()){if(curL){curL.strokes.pop();curL.sv++}schedule()}else{strokes.pop();refreshM();lv=null;schedule()}}
   drag=false;pan=null;hideBC();const[a,b]=[...ptrs.values()];
   pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2};return}
+ if(curTab==='geo'&&!space&&P.tool!=='pan'&&e.button===0&&geoStart(e))return;
+ if(curTab==='geo'){pan={x:e.clientX,y:e.clientY,tx:TX,ty:TY,moved:false};return}
  if(P.pick&&e.button===0){pickColor(e);return}
  if(P.tool==='pan'||space||e.button===1||e.button===2||(Z>1&&P.tool==='focus')){
   pan={x:e.clientX,y:e.clientY,tx:TX,ty:TY,moved:false};hideBC();view.style.cursor='grabbing';return}
@@ -701,6 +820,7 @@ view.addEventListener('pointermove',e=>{
  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.clientX,e.clientY]);
  if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
   TX+=mx-pinch.x;TY+=my-pinch.y;clampView();zoomAt(mx,my,d/pinch.d);pinch.d=d;pinch.x=mx;pinch.y=my;return}
+ if(geoDrag){geoMove(e);return}
  if(pan){const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(Math.abs(dx)+Math.abs(dy)>4)pan.moved=true;
   TX=pan.tx+dx;TY=pan.ty+dy;clampView();applyView();return}
  showBC(e);
@@ -709,7 +829,7 @@ view.addEventListener('pointermove',e=>{
  else{const l=cur.p[cur.p.length-1];if(Math.hypot((x-l[0])*pw,(y-l[1])*ph)>cur.z*Math.min(pw,ph)*.1){cur.p.push([x,y]);if(isL())curL.sv++;else refreshM()}}
  schedule()});
 ['pointerup','pointercancel'].forEach(n=>view.addEventListener(n,e=>{
- ptrs.delete(e.pointerId);
+ ptrs.delete(e.pointerId);if(geoDrag){geoDrag=null;saveSoon()}
  if(pan&&!pan.moved&&n==='pointerup'&&P.tool==='focus'&&e.button===0&&!space)setFocusAt(e); /* toque/clique curto = definir foco */
  if(ptrs.size<2)pinch=null;
  const was=!!pan;pan=null;if(was)view.style.cursor=curCursor();
@@ -731,7 +851,10 @@ $('exp_btn').addEventListener('click',()=>{
   }else{const Fe=fieldsAt(w,h,src),fe=pickFocus(Fe,w,h);dm=blurMap(Fe,fe);Mx=Fe.M;if(mcv)bw=bgW(Fe)}
   if(MOBILE&&bw){Sx=new Float32Array(bw.length);for(let i=0;i<bw.length;i++)Sx[i]=1-bw[i]}
   const out=pipeline(makeLevels(src,w,h,bw),dm,w,h,{},false,{S:Sx,M:Mx,sk:'x',nc:true});
-  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(out,0,0);
+  let fin=out;
+  if(!gIdent()){const[Wd,Hd]=oriDims(w,h);fin=warp(out.data,w,h,Math.max(1,Math.round((P.crop.x1-P.crop.x0)*Wd)),Math.max(1,Math.round((P.crop.y1-P.crop.y0)*Hd)),P.crop)}
+  if(P.vig)vignette(fin);
+  const c=document.createElement('canvas');c.width=fin.width;c.height=fin.height;c.getContext('2d').putImageData(fin,0,0);
   const png=$('fmt').value==='png',type=png?'image/png':'image/jpeg',name='foto-lensblur.'+(png?'png':'jpg');
   c.toBlob(blob=>{
    if(!blob){busy(false);setSt('Não foi possível gerar a imagem (memória insuficiente). Seu trabalho está salvo; tente JPG.');schedule();return}
@@ -762,7 +885,7 @@ function setupPreview(){
  const q=Math.min(1,PVCAP/Math.max(orig.width,orig.height));pw=Math.round(orig.width*q);ph=Math.round(orig.height*q);
  const c=document.createElement('canvas');c.width=pw;c.height=ph;const cx=c.getContext('2d',{willReadFrequently:true});
  cx.imageSmoothingQuality='high';cx.drawImage(orig,0,0,pw,ph);pd=cx.getImageData(0,0,pw,ph);free(c);
- view.width=pw;view.height=ph;src2=null;Fd=null;lv=null;Fp=null;$('empty').hidden=true;view.hidden=false;$('zb').hidden=$('cmp').hidden=false;Z=1;layout();fillWidth();
+ syncView(true);src2=null;Fd=null;lv=null;Fp=null;$('empty').hidden=true;view.hidden=false;$('zb').hidden=$('cmp').hidden=false;Z=1;layout();fillWidth();
 }
 function syncUI(){
  syncSliders();
@@ -811,6 +934,10 @@ $('ledit').addEventListener('click',()=>{if(!needL())return;document.querySelect
 document.querySelector('input[data-k="lbrush"]').addEventListener('input',()=>{if(!pd)return;const r=stg.getBoundingClientRect(),d=P.lbrush/100*.3*Math.min(pw,ph)*FS*Z;
  bc.className='add';bc.style.cssText=`display:block;width:${d}px;height:${d}px;left:${r.width/2}px;top:${r.height/2}px`;clearTimeout(bct);bct=setTimeout(hideBC,900)});
 drawLayers();
+document.querySelectorAll('#arow button').forEach(b=>b.addEventListener('click',()=>{if(pd)setAspect(b.dataset.ar)}));
+$('gl').addEventListener('click',()=>{if(pd)rot90(-1)});$('gr').addEventListener('click',()=>{if(pd)rot90(1)});
+$('gfh').addEventListener('click',()=>{if(pd)flip('h')});$('gfv').addEventListener('click',()=>{if(pd)flip('v')});
+$('grst').addEventListener('click',()=>{if(pd)resetGeo(true)});
 $('hq').checked=P.hq;
 $('hq').addEventListener('change',async e=>{P.hq=e.target.checked;if(!pd)return;busy(true);try{await detect()}catch(err){busy(false);setSt('Falha na '+(err.message||err))}});
 autoRestore();
