@@ -44,7 +44,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 #tools button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 #bc{position:absolute;pointer-events:none;display:none;z-index:3;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.35);transform:translate(-50%,-50%)}
-#bc::after{content:"";position:absolute;inset:15%;border:1px dashed rgba(255,255,255,.85);border-radius:50%}
+#bc::after{content:"";position:absolute;inset:7.5%;border:1px dashed rgba(255,255,255,.85);border-radius:50%}
 #bc.add{border-color:#4ade80}#bc.sub{border-color:#f87171}
 #ld{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(0,0,0,.28);color:#fff;text-align:center;padding:16px}
 #ld .spin{width:46px;height:46px;border-radius:50%;border:5px solid rgba(255,255,255,.3);border-top-color:#fff;animation:sp .8s linear infinite;will-change:transform}
@@ -84,6 +84,7 @@ input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;b
 #zb button{padding:4px 10px}#zb span{min-width:48px;text-align:center;font-size:12px;color:var(--mut)}
 @supports(height:100dvh){.app{height:100dvh}}
 @media (max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 44%}.panel{border-left:0;border-top:1px solid var(--line)}}
+#ccv{display:block;width:100%;max-width:260px;aspect-ratio:1;margin:6px auto;touch-action:none;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 </style>
 </head>
 <body>
@@ -107,6 +108,9 @@ input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;b
       <div id="hsl"></div>
     </section>
     <section class="pane" id="p_blur">
+      <label class="ck" style="color:var(--ink);font-weight:600;margin:4px 0 6px"><input type="checkbox" id="bon"> Ativar desfoque de lente</label>
+      <div class="hint" id="boff">O desfoque está desligado: a foto não é analisada pela IA e nada extra é processado. Ative para baixar a IA e analisar a foto (só na primeira vez).</div>
+      <div id="bwrap" hidden>
       <h2>Lente</h2>
       <div id="len"></div>
       <h2>Foco e profundidade</h2>
@@ -119,15 +123,22 @@ input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;b
       <h2>Ferramentas</h2>
       <div class="row"><button id="autof">Foco automático no assunto</button></div>
       <div class="row" id="tools"><button data-tool="focus" class="on">Focar</button><button data-tool="add">+ Assunto</button><button data-tool="sub">− Assunto</button><button data-tool="pan">Mover</button></div>
-      <div class="hint">Zoom: pinça ou roda do mouse. Com zoom, arraste a foto (ferramenta “Focar”), use 2 dedos, botão direito/do meio ou espaço + arrastar. Corrija a detecção pintando: “+ Assunto” mantém nítido, “− Assunto” manda para o fundo.</div>
+      <div class="hint">Zoom: pinça ou roda do mouse. Com zoom, arraste a foto (ferramenta “Focar”), use 2 dedos, botão direito/do meio ou espaço + arrastar. Corrija a detecção pintando: “+ Assunto” mantém nítido, “− Assunto” manda para o fundo. A área nítida aparece em vermelho enquanto você pinta.</div>
       <div id="tl"></div>
       <div class="row"><button id="undo">Desfazer traço</button><button id="clear">Limpar pincel</button></div>
       <h2>Visualizar</h2>
       <label class="ck"><input type="checkbox" id="mask"> Ver desfoque (vermelho)</label>
       <label class="ck"><input type="checkbox" id="showd"> Ver mapa de profundidade</label>
       <label class="ck"><input type="checkbox" id="showm"> Ver assunto detectado</label>
+    </div>
     </section>
     <section class="pane" id="p_fx"><div id="fx"></div></section>
+    <section class="pane" id="p_cur">
+      <div class="chips" id="crow"><button data-ch="m" class="on">RGB</button><button data-ch="r">Vermelho</button><button data-ch="g">Verde</button><button data-ch="b">Azul</button></div>
+      <canvas id="ccv" width="256" height="256"></canvas>
+      <div class="hint">Toque na curva para criar um ponto e arraste para ajustar. Toque duas vezes num ponto para removê-lo. As pontas só se movem na vertical.</div>
+      <div class="row"><button id="crst">Redefinir canal</button><button id="crsta">Redefinir tudo</button></div>
+    </section>
     <section class="pane" id="p_geo">
       <div class="hint">Arraste as alças na foto para cortar. O corte se ajusta sozinho para não deixar cantos vazios.</div>
       <div class="chips" id="arow"><button data-ar="free" class="on">Livre</button><button data-ar="orig">Original</button><button data-ar="1">1:1</button><button data-ar="0.8">4:5</button><button data-ar="1.25">5:4</button><button data-ar="0.75">3:4</button><button data-ar="1.3333333">4:3</button><button data-ar="0.6666667">2:3</button><button data-ar="1.5">3:2</button><button data-ar="0.5625">9:16</button><button data-ar="1.7777778">16:9</button></div>
@@ -164,7 +175,7 @@ input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;b
       <div class="hint">Salva em resolução total (até 2400 px no lado maior no computador e 1800 px no celular) com todos os ajustes e o desfoque aplicados. O resultado abre numa janela: no celular use “Salvar / Compartilhar” para enviar direto à galeria.</div>
     </section>
   </div>
-  <nav id="tabbar"><button data-tab="geo"><svg viewBox="0 0 24 24"><path d="M7 3v14h14"/><path d="M3 7h14v14"/></svg><span>Cortar</span></button><button data-tab="adj" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Ajustes</span></button><button data-tab="hsl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="8.2" r="1.5"/><circle cx="8.6" cy="14" r="1.5"/><circle cx="15.4" cy="14" r="1.5"/></svg><span>Cor (HSL)</span></button><button data-tab="blur"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5" stroke-dasharray="2.6 2.6"/></svg><span>Desfoque</span></button><button data-tab="fx"><svg viewBox="0 0 24 24"><path d="M11 4l1.8 4.6L17.5 10l-4.7 1.4L11 16l-1.8-4.6L4.5 10l4.7-1.4z"/><path d="M18 15.5l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z"/></svg><span>Efeitos</span></button><button data-tab="lay"><svg viewBox="0 0 24 24"><path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg><span>Camadas</span></button><button data-tab="exp"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v5h14v-5"/></svg><span>Exportar</span></button></nav>
+  <nav id="tabbar"><button data-tab="geo"><svg viewBox="0 0 24 24"><path d="M7 3v14h14"/><path d="M3 7h14v14"/></svg><span>Cortar</span></button><button data-tab="adj" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Ajustes</span></button><button data-tab="hsl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="8.2" r="1.5"/><circle cx="8.6" cy="14" r="1.5"/><circle cx="15.4" cy="14" r="1.5"/></svg><span>Cor (HSL)</span></button><button data-tab="cur"><svg viewBox="0 0 24 24"><path d="M4 20C10 20 10 4 20 4"/><path d="M4 4v16h16" opacity=".45"/></svg><span>Curvas</span></button><button data-tab="blur"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5" stroke-dasharray="2.6 2.6"/></svg><span>Desfoque</span></button><button data-tab="fx"><svg viewBox="0 0 24 24"><path d="M11 4l1.8 4.6L17.5 10l-4.7 1.4L11 16l-1.8-4.6L4.5 10l4.7-1.4z"/><path d="M18 15.5l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z"/></svg><span>Efeitos</span></button><button data-tab="lay"><svg viewBox="0 0 24 24"><path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg><span>Camadas</span></button><button data-tab="exp"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v5h14v-5"/></svg><span>Exportar</span></button></nav>
 </aside>
 </div>
 
@@ -179,19 +190,19 @@ input[type=range].g::-moz-range-thumb{width:18px;height:18px;border-radius:50%;b
 const MODEL='onnx-community/depth-anything-v2-small';
 const LIB='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
 const $=id=>document.getElementById(id);
-const P={noai:false,pv:0,ph:0,lens:0,rot:0,r90:0,fh:false,fv:false,ar:null,crop:{x0:0,y0:0,x1:1,y1:1},crop0:{x0:0,y0:0,x1:1,y1:1},lbrush:30,lmask:false,hb:0,hl:0,sh:0,wt:0,bk:0,shp:0,nr:0,dof:8,tr:40,grow:0,hq:true,blur:15,bokeh:20,pg:60,vib:0,before:false,exp:0,con:0,sat:0,tmp:0,fg:false,inv:false,mask:false,showd:false,showm:false,fm:false,fx:.5,fy:.5,fd:.5,minb:5,brush:30,tool:'focus',clar:0,tex:0,vig:0,vmid:50,hm:'h',hsl:{h:Array(8).fill(0),s:Array(8).fill(0),l:Array(8).fill(0)}};
+const P={blurOn:false,tint:0,curves:{m:[[0,0],[255,255]],r:[[0,0],[255,255]],g:[[0,0],[255,255]],b:[[0,0],[255,255]]},noai:false,pv:0,ph:0,lens:0,rot:0,r90:0,fh:false,fv:false,ar:null,crop:{x0:0,y0:0,x1:1,y1:1},crop0:{x0:0,y0:0,x1:1,y1:1},lbrush:30,lmask:false,hb:0,hl:0,sh:0,wt:0,bk:0,shp:0,nr:0,dof:8,tr:40,grow:0,hq:true,blur:15,bokeh:20,pg:60,vib:0,before:false,exp:0,con:0,sat:0,tmp:0,fg:false,inv:false,mask:false,showd:false,showm:false,fm:false,fx:.5,fy:.5,fd:.5,minb:5,brush:30,tool:'focus',clar:0,tex:0,vig:0,vmid:50,hm:'h',hsl:{h:Array(8).fill(0),s:Array(8).fill(0),l:Array(8).fill(0)}};
 let layers=[],curL=null,curTab='adj',prevTab='adj',lcount=0,vw=1,vh=1,geoDrag=null; /* camadas: declaradas cedo porque o HSL as usa ao abrir */
 const SL={
  dep:[['dof','Zona nítida (profundidade de campo)',0,100],['tr','Suavidade da transição',0,100],['pg','Progressão perto → longe',0,100],['minb','Desfoque mínimo do fundo',0,100],['grow','Borda do assunto (contrair / expandir)',-50,50]],
  len:[['blur','Intensidade do desfoque',0,100],['bokeh','Brilho do bokeh',0,100]],
- adj:[['exp','Exposição',-100,100],['con','Contraste',-100,100],['hl','Realces',-100,100],['sh','Sombras',-100,100],['wt','Brancos',-100,100],['bk','Pretos',-100,100],['tmp','Temperatura',-100,100],['vib','Vibração',-100,100],['sat','Saturação',-100,100]],
+ adj:[['exp','Exposição',-100,100],['con','Contraste',-100,100],['hl','Realces',-100,100],['sh','Sombras',-100,100],['wt','Brancos',-100,100],['bk','Pretos',-100,100],['tmp','Temperatura',-100,100,1,'linear-gradient(to right,#1c1cff,#8f89b3 45%,#b9b58a 60%,#ffff1c)'],['tint','Tint',-100,100,1,'linear-gradient(to right,#17ff17,#9ab49a 45%,#b49ab4 60%,#ff17ff)'],['vib','Vibração',-100,100,1,'linear-gradient(to right,#8c9984,#d2c07e 55%,#ff6b4a)'],['sat','Saturação',-100,100,1,'linear-gradient(to right,#8c9984,#d2c07e 55%,#ff3d2e)']],
  geo:[['rot','Endireitar (°)',-45,45,0.1]],
  gper:[['pv','Vertical',-100,100],['ph','Horizontal',-100,100]],
  glens:[['lens','Esfericidade',-100,100]],
  lt:[['lbrush','Tamanho do pincel',3,100]],
  tl:[['brush','Tamanho do pincel',3,100]],
  fx:[['clar','Clareza',-100,100],['tex','Textura',-100,100],['shp','Nitidez',0,100],['nr','Ruído (redução)',0,100],['vig','Vinheta',-100,100],['vmid','Ponto central da vinheta',0,100]]};
-for(const g in SL)$(g).innerHTML=SL[g].map(([k,l,a,b,st])=>`<label class="sl"><span>${l}<b id="v_${k}">${P[k]}</b></span><input type="range" min="${a}" max="${b}" step="${st||1}" value="${P[k]}" data-k="${k}"></label>`).join('');
+for(const g in SL)$(g).innerHTML=SL[g].map(([k,l,a,b,st,gr])=>`<label class="sl"><span>${l}<b id="v_${k}">${P[k]}</b></span><input${gr?` class="g" style="--g:${gr}"`:''} type="range" min="${a}" max="${b}" step="${st||1}" value="${P[k]}" data-k="${k}"></label>`).join('');
 document.querySelectorAll('input[data-k]').forEach(el=>el.addEventListener('input',()=>{tgt(el.dataset.k)[el.dataset.k]=+el.value;$('v_'+el.dataset.k).textContent=el.value;if(['rot','pv','ph','lens'].includes(el.dataset.k))geoChanged();markDraft();schedule()}));
 ['fg','inv','mask','showd','showm'].forEach(k=>$(k).addEventListener('change',e=>{P[k]=e.target.checked;if(k==='inv')refocus(true);schedule()}));
 $('autof').addEventListener('click',()=>{P.fm=false;refocus(false);schedule()});
@@ -234,6 +245,7 @@ document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click
  const was=prevTab;prevTab=curTab;
  if(pd&&(curTab==='geo')!==(was==='geo')){syncView(true);if(curTab==='geo'){Z=1;clampView();applyView()}else fillWidth()}
  if(curTab==='geo')geoUI();
+ if(curTab==='cur')drawCurve();
  b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});schedule()}));
 function toolUI(){document.querySelectorAll('#tools button,#ltools button').forEach(x=>x.classList.toggle('on',x.dataset.tool===P.tool));view.style.cursor=curCursor();hideBC()}
 document.querySelectorAll('#tools button,#ltools button').forEach(b=>b.addEventListener('click',()=>{P.tool=b.dataset.tool;toolUI();schedule()}));
@@ -327,10 +339,13 @@ function avgDepth(a,b){ /* a = foto normal, b = foto espelhada (desespelha e faz
  for(let y=0;y<h;y++)for(let u=0;u<w;u++){const i=y*w+u,v=B?(A[i]+B[y*w+(w-1-u)])/2*255:A[i]*255,p=i*4;id.data[p]=id.data[p+1]=id.data[p+2]=v;id.data[p+3]=255}
  x.putImageData(id,0,0);return g}
 const inPreview=()=>{try{return location.origin==='null'||/claude|anthropic/i.test(location.hostname)}catch(e){return false}};
-function noAI(){ /* sem IA: profundidade constante (cinza) → nenhum desfoque, mas todo o resto continua funcionando */
- const g=document.createElement('canvas');g.width=g.height=8;const x=g.getContext('2d');x.fillStyle='#808080';x.fillRect(0,0,8,8);gcv=g;mcv=null;P.noai=true}
+function noAI(){ /* sem análise: profundidade constante → nenhum desfoque; todo o resto funciona */
+ const g=document.createElement('canvas');g.width=g.height=8;const x=g.getContext('2d');x.fillStyle='#808080';x.fillRect(0,0,8,8);gcv=g;mcv=null;P.noai=true;Fp=null;lv=null}
+function fakeF(w,h){const z=new Float32Array(w*h);return{D:new Float32Array(w*h).fill(.5),M0:z,M:z,w,h,I:null,k:'noai',fake:1}}
+function blurUI(){$('bon').checked=!!P.blurOn;$('bwrap').hidden=!P.blurOn;$('boff').hidden=!!P.blurOn}
+function skipAI(){noAI();refocus(true);setSt('Desfoque de lente desligado. Ative na aba Desfoque quando quiser (isso baixa e roda a IA).');render();saveImages();saveSoon()}
 function aiFailed(e){
- console.error(e);noAI();Fp=null;lv=null;refocus(true);busy(false);
+ console.error(e);P.blurOn=false;blurUI();if(P.tool==='add'||P.tool==='sub'){P.tool='focus';toolUI()}noAI();refocus(true);busy(false);
  setSt('A IA não carregou ('+(e&&e.message||e)+'). '+(inPreview()?'Esta é uma prévia que bloqueia downloads: abra pelo seu site (Vercel) para usar o desfoque. ':'Verifique a internet, desative bloqueadores ou a proteção contra rastreamento, ou tente outro navegador. ')+'Os demais ajustes funcionam; use “Analisar a foto com IA de novo” na aba Desfoque para tentar outra vez.');
  render();saveImages();saveSoon()}
 async function depthMain(urls,hq,dev){const m=await getEstimator(dev),o=[];
@@ -395,7 +410,7 @@ function applyStrokes(M0,w,h,list){ /* aplica os traços do pincel (+/− assunt
  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true}),sz=Math.min(w,h);
  x.fillStyle='rgb(128,128,128)';x.fillRect(0,0,w,h);
  for(const s of list){const R=s.z*sz/2,k=s.t==='a'?'255,255,255':'0,0,0';
-  for(const[px,py]of s.p){const X=px*w,Y=py*h,g=x.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(${k},1)`);g.addColorStop(.7,`rgba(${k},1)`);g.addColorStop(1,`rgba(${k},0)`);x.fillStyle=g;x.fillRect(X-R,Y-R,2*R,2*R)}}
+  for(const[px,py]of s.p){const X=px*w,Y=py*h,g=x.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(${k},1)`);g.addColorStop(.85,`rgba(${k},1)`);g.addColorStop(1,`rgba(${k},0)`);x.fillStyle=g;x.fillRect(X-R,Y-R,2*R,2*R)}}
  const d=x.getImageData(0,0,w,h).data,M=new Float32Array(M0);free(c);
  for(let i=0;i<M.length;i++){const v=d[i*4];if(v>129)M[i]+=(1-M[i])*((v-128)/127);else if(v<127)M[i]*=v/128}
  return M;
@@ -403,14 +418,21 @@ function applyStrokes(M0,w,h,list){ /* aplica os traços do pincel (+/− assunt
 function withStrokes(M0,w,h){return applyStrokes(M0,w,h,strokes)}
 let dmK='',dmV=null,mVer=0,fVer=0,mDirty=false;
 function refreshM(){mDirty=true}
-function flushM(){if(mDirty&&Fp){Fp.M=withStrokes(Fp.M0,pw,ph);mVer++;mDirty=false}}
+function flushM(){if(mDirty&&Fp&&!Fp.fake){Fp.M=withStrokes(Fp.M0,pw,ph);Fp.Xs=subCov(Fp.M,pw,ph);mVer++;mDirty=false}else if(mDirty)mDirty=false}
 function dmGet(){flushM();const k=[P.fd,P.dof,P.tr,P.pg,P.minb,P.grow,P.fg,mVer,fVer].join('|');if(k!==dmK||!dmV){dmV=blurMap(Fp,P.fd);dmK=k}return dmV}
+function subCov(M,w,h){ /* cobertura das áreas pintadas com "− Assunto" que continuam fora do assunto (um "+" posterior as cancela) */
+ const sub=strokes.filter(t=>t.t==='s');if(!sub.length)return null;
+ const cov=applyStrokes(new Float32Array(w*h),w,h,sub.map(t=>({...t,t:'a'}))),X=new Float32Array(w*h);
+ for(let i=0;i<X.length;i++)X[i]=cov[i]*(1-sm(.3,.6,M[i]));return X}
 function fieldsAt(w,h,src){ /* D = profundidade (perto=1), M = assunto (0..1), ambos refinados */
  const n=w*h,I=new Float32Array(n),m=Math.min(w,h);
  for(let i=0;i<n;i++)I[i]=(.299*src[i*4]+.587*src[i*4+1]+.114*src[i*4+2])/255;
  const D=guided(I,grayAt(gcv,w,h,P.inv),w,h,Math.round(.02*m),.004);
  const M=mcv?guided(I,grayAt(mcv,w,h,false),w,h,Math.round(.01*m),.001):new Float32Array(n);
- return{D,M0:M,M:withStrokes(M,w,h),w,h,I};
+ if(mcv){ /* consistência com a profundidade: só na máscara AUTOMÁTICA; os traços do pincel (aplicados depois) valem sempre */
+  const v=[];for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){const i=y*w+x;if(M[i]>.5)v.push(D[i])}
+  if(v.length>50){v.sort((a,b)=>a-b);const f0=v[v.length>>1];for(let i=0;i<n;i++)M[i]*=1-sm(.2,.4,f0-D[i])}}
+ const Mf=withStrokes(M,w,h);return{D,M0:M,M:Mf,Xs:subCov(Mf,w,h),w,h,I};
 }
 function pickFocus(F,w,h){ /* auto: profundidade mediana do assunto; manual: ponto clicado */
  const D=F.D,M=F.M;
@@ -424,7 +446,9 @@ function pickFocus(F,w,h){ /* auto: profundidade mediana do assunto; manual: pon
  for(let y=Math.max(0,cy-4);y<=Math.min(h-1,cy+4);y++)for(let x=Math.max(0,cx-4);x<=Math.min(w-1,cx+4);x++){s+=D[y*w+x];n++}
  return s/n;
 }
-function refocus(full){if(!gcv)return;if(full||!Fp){Fp=fieldsAt(pw,ph,pd.data);fVer++;mDirty=false}flushM();P.fd=pickFocus(Fp,pw,ph)}
+function refocus(full){if(!gcv)return;
+ if(P.noai){if(full||!Fp||!Fp.fake){Fp=fakeF(pw,ph);Fp.fake=1;fVer++;mDirty=false}P.fd=.5;return}
+ if(full||!Fp||Fp.fake){Fp=fieldsAt(pw,ph,pd.data);fVer++;mDirty=false}flushM();P.fd=pickFocus(Fp,pw,ph)}
 
 /* ---------- desfoque de lente ---------- */
 function bgW(F){const g=P.grow/100*.4,o=new Float32Array(F.M.length);for(let i=0;i<o.length;i++)o[i]=1-sm(.12-g,.5-g,F.M[i]);return o}
@@ -490,7 +514,10 @@ function blurMap(F,f){ /* desfoque ∝ distância real atrás do assunto: dispar
   else{v[i]=0;continue}
   v[i]=(1-u)*(x+(x*x*(3-2*x)-x)*so)+u*sm(0,.15,x)}
  const t=guided(F.I,v,F.w,F.h,Math.max(2,Math.round(.03*Math.min(F.w,F.h))),.01),dm=new Uint8Array(n);
- for(let i=0;i<n;i++){const me=M[i]*(1-sm(.2,.4,f-D[i]));dm[i]=t[i]*(1-sm(.12-g,.5-g,me))*255}
+ if(F.Xs){ /* "− Assunto" = fundo: desfoque no mínimo igual ao do fundo típico */
+  const vals=[];for(let i=0;i<n;i+=7)if(M[i]<.05)vals.push(t[i]);vals.sort((a,b)=>a-b);const bgm=vals.length?vals[vals.length>>1]:.6;
+  for(let i=0;i<n;i++)if(F.Xs[i]>0)t[i]=Math.max(t[i],F.Xs[i]*bgm)}
+ for(let i=0;i<n;i++)dm[i]=t[i]*(1-sm(.12-g,.5-g,M[i]))*255;
  return dm;
 }
 const BC=[0,30,55,100,175,235,275,320],T=new Float32Array(3);
@@ -539,17 +566,33 @@ function detailField(src,w,h,dm){ /* clareza (raio 2,5%), textura (0,4%), nitide
   dd[i]=dl}
  return dd;
 }
+function curveLUT(pts){ /* interpolação monotônica (Fritsch–Carlson): nunca ondula entre os pontos */
+ const n=pts.length,xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),d=[],m=new Array(n),L=new Uint8ClampedArray(256);
+ for(let i=0;i<n-1;i++)d[i]=(ys[i+1]-ys[i])/Math.max(1e-6,xs[i+1]-xs[i]);
+ m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:(d[i-1]+d[i])/2;
+ for(let i=0;i<n-1;i++){if(d[i]===0){m[i]=m[i+1]=0}else{const a=m[i]/d[i],b=m[i+1]/d[i],q=a*a+b*b;if(q>9){const t=3/Math.sqrt(q);m[i]=t*a*d[i];m[i+1]=t*b*d[i]}}}
+ let k=0;for(let x=0;x<256;x++){while(k<n-2&&x>xs[k+1])k++;const h=xs[k+1]-xs[k],t=(x-xs[k])/h,t2=t*t,t3=t2*t;
+  L[x]=(2*t3-3*t2+1)*ys[k]+(t3-2*t2+t)*h*m[k]+(-2*t3+3*t2)*ys[k+1]+(t3-t2)*h*m[k+1]}
+ return L}
+function curveKey(){const c=P.curves;return c.m.join(';')+'|'+c.r.join(';')+'|'+c.g.join(';')+'|'+c.b.join(';')}
+let cvK='',cvL=null;
+function curveLUTs(){const k=curveKey();if(k===cvK)return cvL;cvK=k;const c=P.curves,id=a=>a.length===2&&a[0][0]===0&&a[0][1]===0&&a[1][0]===255&&a[1][1]===255;
+ if(id(c.m)&&id(c.r)&&id(c.g)&&id(c.b)){cvL=null;return null}
+ const Lm=curveLUT(c.m),Lr=curveLUT(c.r),Lg=curveLUT(c.g),Lb=curveLUT(c.b),R=new Uint8ClampedArray(256),G=new Uint8ClampedArray(256),B=new Uint8ClampedArray(256);
+ for(let i=0;i<256;i++){R[i]=Lm[Lr[i]];G[i]=Lm[Lg[i]];B[i]=Lm[Lb[i]]}
+ cvL={r:R,g:G,b:B};return cvL}
 function finish(src,dd,dm,w,h,mask){ /* último passo (por pixel): exposição, tom, cor, HSL, vinheta */
- const out=new ImageData(w,h),o=out.data,n=w*h,ex=Math.pow(2,P.exp/60),cf=1+P.con/100,sa=1+P.sat/100,tm=P.tmp*.3,vb=P.vib/100,
+ const out=new ImageData(w,h),o=out.data,n=w*h,ex=Math.pow(2,P.exp/60),cf=1+P.con/100,sa=1+P.sat/100,tm=P.tmp*.3,tn=P.tint*.3,vb=P.vib/100,
   th=P.hl/100*.35,ts=P.sh/100*.35,tw=P.wt/100*.25,tb=P.bk/100*.25,ton=!!(th||ts||tw||tb),H=P.hsl,
-  hon=[...H.h,...H.s,...H.l].some(v=>v);
+  hon=[...H.h,...H.s,...H.l].some(v=>v),CL=curveLUTs();
  let LUT=null;
  if(ton){LUT=new Float32Array(256);for(let i=0;i<256;i++){const y=i/255;LUT[i]=(th*sm(.4,1,y)+ts*sm(.6,0,y)+tw*sm(.72,1,y)+tb*sm(.3,0,y))*178}}
  for(let i=0,p=0,x=0,y=0;i<n;i++,p+=4){
   let r=src[p],g=src[p+1],bl=src[p+2];
   if(dd){const v=dd[i]*255;r+=v;g+=v;bl+=v}
-  r=(r*ex-128)*cf+128+tm;g=(g*ex-128)*cf+128;bl=(bl*ex-128)*cf+128-tm;
+  r=(r*ex-128)*cf+128+tm+tn*.5;g=(g*ex-128)*cf+128-tn;bl=(bl*ex-128)*cf+128-tm+tn*.5;
   if(ton){const yy=(.299*r+.587*g+.114*bl)/255,a=LUT[yy<=0?0:yy>=1?255:(yy*255)|0];r+=a;g+=a;bl+=a}
+  if(CL){const ri=r<0?0:r>255?255:(r+.5)|0,gi=g<0?0:g>255?255:(g+.5)|0,bi=bl<0?0:bl>255?255:(bl+.5)|0;r=CL.r[ri];g=CL.g[gi];bl=CL.b[bi]}
   const l=.299*r+.587*g+.114*bl;r=l+(r-l)*sa;g=l+(g-l)*sa;bl=l+(bl-l)*sa;
   if(vb){const mx=Math.min(255,Math.max(r,g,bl)),mn=Math.max(0,Math.min(r,g,bl)),sat=mx>1?Math.min(1,Math.max(0,(mx-mn)/mx)):0;let k;
    if(vb>0){let sk=1;if(r>=g&&g>=bl&&mx>mn){const q=(g-bl)/(mx-mn);if(q>.12&&q<.75)sk=.45}k=1+vb*(1-sat)*(1-sat)*sk}
@@ -684,18 +727,18 @@ function drawCrop(){
  vctx.moveTo(x0,y1-L);vctx.lineTo(x0,y1);vctx.lineTo(x0+L,y1);vctx.moveTo(x1-L,y1);vctx.lineTo(x1,y1);vctx.lineTo(x1,y1-L);
  const mxx=(x0+x1)/2,myy=(y0+y1)/2,h=Math.min(10*q,L/2);vctx.moveTo(mxx-h,y0);vctx.lineTo(mxx+h,y0);vctx.moveTo(mxx-h,y1);vctx.lineTo(mxx+h,y1);vctx.moveTo(x0,myy-h);vctx.lineTo(x0,myy+h);vctx.moveTo(x1,myy-h);vctx.lineTo(x1,myy+h);
  vctx.stroke()}
-const LK=['exp','con','hl','sh','wt','bk','tmp','vib','sat'],A=new Float32Array(3);
+const LK=['exp','con','hl','sh','wt','bk','tmp','tint','vib','sat'],A=new Float32Array(3);
 function tp(){return curL?curL.adj:P}
 function tgt(k){return(curL&&LK.includes(k))?curL.adj:P}
 function newLayer(name){const adj={};LK.forEach(k=>adj[k]=0);adj.hsl={h:Array(8).fill(0),s:Array(8).fill(0),l:Array(8).fill(0)};
  return{name,vis:true,op:100,fill:'none',inv:false,strokes:[],sv:0,adj}}
 function hasAdj(a){return LK.some(k=>a[k])||[...a.hsl.h,...a.hsl.s,...a.hsl.l].some(v=>v)}
 function makeAdj(Q){ /* mesmos ajustes por pixel da imagem base, para uma camada */
- const ex=Math.pow(2,Q.exp/60),cf=1+Q.con/100,sa=1+Q.sat/100,tm=Q.tmp*.3,vb=Q.vib/100,th=Q.hl/100*.35,ts=Q.sh/100*.35,tw=Q.wt/100*.25,tb=Q.bk/100*.25,
+ const ex=Math.pow(2,Q.exp/60),cf=1+Q.con/100,sa=1+Q.sat/100,tm=Q.tmp*.3,tn=Q.tint*.3,vb=Q.vib/100,th=Q.hl/100*.35,ts=Q.sh/100*.35,tw=Q.wt/100*.25,tb=Q.bk/100*.25,
   ton=!!(th||ts||tw||tb),H=Q.hsl,hon=[...H.h,...H.s,...H.l].some(v=>v);let LUT=null;
  if(ton){LUT=new Float32Array(256);for(let i=0;i<256;i++){const y=i/255;LUT[i]=(th*sm(.4,1,y)+ts*sm(.6,0,y)+tw*sm(.72,1,y)+tb*sm(.3,0,y))*178}}
  return(r,g,bl)=>{
-  r=(r*ex-128)*cf+128+tm;g=(g*ex-128)*cf+128;bl=(bl*ex-128)*cf+128-tm;
+  r=(r*ex-128)*cf+128+tm+tn*.5;g=(g*ex-128)*cf+128-tn;bl=(bl*ex-128)*cf+128-tm+tn*.5;
   if(ton){const yy=(.299*r+.587*g+.114*bl)/255,a=LUT[yy<=0?0:yy>=1?255:(yy*255)|0];r+=a;g+=a;bl+=a}
   const l=.299*r+.587*g+.114*bl;r=l+(r-l)*sa;g=l+(g-l)*sa;bl=l+(bl-l)*sa;
   if(vb){const mx=Math.min(255,Math.max(r,g,bl)),mn=Math.max(0,Math.min(r,g,bl)),sat=mx>1?Math.min(1,Math.max(0,(mx-mn)/mx)):0;let k;
@@ -712,13 +755,14 @@ function maskFor(L,w,h,S,sk,nc){ /* máscara da camada na resolução pedida: pr
  if(L.strokes.length)M=applyStrokes(M,w,h,L.strokes);
  if(L.inv)for(let i=0;i<n;i++)M[i]=1-M[i];
  if(!nc)L._c={k,m:M};return M}
-function applyLayers(out,w,h,S,sk,ov,nc){
+function applyLayers(out,w,h,S,sk,ov,nc,sOv){
  const o=out.data,n=w*h;
  for(const L of layers){if(!L.vis||!hasAdj(L.adj))continue;
   const m=maskFor(L,w,h,S,sk,nc),f=makeAdj(L.adj),op=L.op/100;
   for(let i=0,p=0;i<n;i++,p+=4){const a=m[i]*op;if(a<.004)continue;f(o[p],o[p+1],o[p+2]);o[p]+=(A[0]-o[p])*a;o[p+1]+=(A[1]-o[p+1])*a;o[p+2]+=(A[2]-o[p+2])*a}}
  if(ov&&curL&&(P.lmask||P.tool==='ladd'||P.tool==='lsub')){const m=maskFor(curL,w,h,S,sk,nc);
   for(let i=0,p=0;i<n;i++,p+=4){const q=.5*m[i];if(q>.004){o[p]=o[p]*(1-q)+255*q;o[p+1]*=1-q;o[p+2]*=1-q}}}
+ if(sOv&&S){for(let i=0,p=0;i<n;i++,p+=4){const q=.5*S[i];if(q>.004){o[p]=o[p]*(1-q)+255*q;o[p+1]*=1-q;o[p+2]*=1-q}}} /* vermelho = área do assunto (nítida) */
  return out}
 function syncSliders(){document.querySelectorAll('input[data-k]').forEach(el=>{const k=el.dataset.k,v=tgt(k)[k];if(v!==undefined){el.value=v;$('v_'+k).textContent=v}})}
 function updEdt(){const e=$('edt');
@@ -741,13 +785,13 @@ function pipeline(lv,dm,w,h,C,mask,ctx){ /* cada etapa é guardada em cache e s�
  if(!C.bn||C.kn!==P.nr){C.bn=P.nr?denoiseRGBA(C.base,w,h):C.base;C.kn=P.nr;C.dd=undefined}
  const kd=P.clar+'|'+P.tex+'|'+P.shp;
  if(C.dd===undefined||C.kd!==kd){C.dd=detailField(C.bn,w,h,dm);C.kd=kd}
- const fk=[P.exp,P.con,P.sat,P.tmp,P.vib,P.hl,P.sh,P.wt,P.bk,P.hsl.h.join(),P.hsl.s.join(),P.hsl.l.join(),mask?1:0].join('|');
+ const fk=[curveKey(),P.exp,P.con,P.sat,P.tmp,P.tint,P.vib,P.hl,P.sh,P.wt,P.bk,P.hsl.h.join(),P.hsl.s.join(),P.hsl.l.join(),mask?1:0].join('|');
  if(!C.fin||C.fk!==fk||C.fb!==C.bn||C.fd!==C.dd||C.fm!==dm){C.fin=finish(C.bn,C.dd,dm,w,h,mask);C.fk=fk;C.fb=C.bn;C.fd=C.dd;C.fm=dm}
- const painting=ctx&&ctx.ov&&curL&&(P.lmask||P.tool==='ladd'||P.tool==='lsub');
+ const sOv=!!(ctx&&ctx.ov&&P.blurOn&&!P.noai&&(P.tool==='add'||P.tool==='sub')),painting=sOv||(ctx&&ctx.ov&&curL&&(P.lmask||P.tool==='ladd'||P.tool==='lsub'));
  if(!painting&&!layers.some(L=>L.vis&&hasAdj(L.adj)))return C.fin;
  let S=null;if(ctx){if(ctx.S)S=ctx.S;else if(ctx.M){if(C.sjk!==ctx.sk){C.sj=subjOf(ctx.M);C.sjk=ctx.sk}S=C.sj}}
  const out=new ImageData(w,h);out.data.set(C.fin.data);
- return applyLayers(out,w,h,S,ctx?ctx.sk:'',ctx&&ctx.ov,ctx&&ctx.nc);
+ return applyLayers(out,w,h,S,ctx?ctx.sk:'',ctx&&ctx.ov,ctx&&ctx.nc,sOv);
 }
 
 
@@ -756,12 +800,15 @@ function markDraft(){drafting=true;clearTimeout(drT);drT=setTimeout(()=>{draftin
 function renderDraft(){ /* prévia rápida: metade da resolução (¼ dos pixels) enquanto o slider se move */
  const W=pw>>1,H=ph>>1;
  if(!src2){const hv=halve(pd.data,pw,ph,null);src2={W:hv.W,H:hv.H,s:hv.s};Fd=null;lv2=null;dm2=null}
- flushM();const fk=fVer+'|'+mVer;
- if(!Fd||Fd.k!==fk){Fd=fieldsAt(src2.W,src2.H,src2.s);Fd.k=fk;lv2=null;dm2=null}
- const lk=P.blur+'|'+P.bokeh+'|'+P.grow+'|'+fk;
- if(!lv2||lv2K!==lk){lv2=makeLevels(src2.s,src2.W,src2.H,mcv?bgW(Fd):null);lv2K=lk}
- const dk=[P.fd,P.dof,P.tr,P.pg,P.minb,P.grow,P.fg,fk].join('|');
- if(!dm2||dm2K!==dk){dm2=blurMap(Fd,P.fd);dm2K=dk}
+ const on=P.blurOn&&!P.noai,needF=on||(!P.noai&&layers.some(L=>L.fill==='subj'||L.fill==='bg'));
+ flushM();const fk=fVer+'|'+mVer+'|'+(needF?'r':'f');
+ if(!Fd||Fd.k!==fk){Fd=needF?fieldsAt(src2.W,src2.H,src2.s):fakeF(src2.W,src2.H);Fd.k=fk;lv2=null;dm2=null}
+ if(on){
+  const lk=P.blur+'|'+P.bokeh+'|'+P.grow+'|'+fk;
+  if(!lv2||lv2K!==lk){lv2=makeLevels(src2.s,src2.W,src2.H,mcv?bgW(Fd):null);lv2K=lk}
+  const dk=[P.fd,P.dof,P.tr,P.pg,P.minb,P.grow,P.fg,fk].join('|');
+  if(!dm2||dm2K!==dk){dm2=blurMap(Fd,P.fd);dm2K=dk}}
+ else if(lv2K!=='off'||!dm2||dm2.length!==src2.W*src2.H){lv2=[src2.s,src2.s,src2.s,src2.s,src2.s];lv2K='off';dm2=new Uint8Array(src2.W*src2.H);dm2K='off'}
  const c=pipeline(lv2,dm2,src2.W,src2.H,C2,P.mask,{M:Fd.M,sk:Fd.k+'|'+P.grow,ov:true});
  paint(c,src2.W,src2.H,true);drawRing();drawCrop();
 }
@@ -770,12 +817,16 @@ function render(){
  if(P.before){paint(pd,pw,ph,false);vctx.fillStyle='rgba(0,0,0,.55)';vctx.fillRect(8,8,70,26);vctx.fillStyle='#fff';vctx.font='bold 14px system-ui';vctx.fillText('ANTES',16,26);return}
  if(!gcv||!Fp){paint(pd,pw,ph,false);drawCrop();return}
  if(drafting&&!P.showd&&!P.showm&&pw*ph>200000){renderDraft();return}
- const k=P.blur+'|'+P.bokeh+'|'+P.grow;
- if(k!==lvKey||!lv){lv=makeLevels(pd.data,pw,ph,mcv?bgW(Fp):null);lvKey=k}
- const dm=dmGet(),vis=P.showd?Fp.D:P.showm?Fp.M:null;
- paint(vis?visImg(vis,pw,ph):pipeline(lv,dm,pw,ph,C1,P.mask,{M:Fp.M,sk:fVer+'|'+mVer+'|'+P.grow,ov:true}),pw,ph,false);
+ const on=P.blurOn&&!P.noai;let lvx,dm,vis=null;
+ if(on){const k=P.blur+'|'+P.bokeh+'|'+P.grow;
+  if(k!==lvKey||!lv){lv=makeLevels(pd.data,pw,ph,mcv?bgW(Fp):null);lvKey=k}
+  lvx=lv;dm=dmGet();vis=P.showd?Fp.D:P.showm?Fp.M:null}
+ else{flushM();const z=zerosFor();lvx=z.lv;dm=z.dm} /* desfoque desligado: nada é calculado */
+ paint(vis?visImg(vis,pw,ph):pipeline(lvx,dm,pw,ph,C1,P.mask,{M:Fp.M,sk:fVer+'|'+mVer+'|'+P.grow,ov:true}),pw,ph,false);
  drawRing();drawCrop();
 }
+let Z0=null;
+function zerosFor(){if(!Z0||Z0.p!==pd){Z0={p:pd,lv:[pd.data,pd.data,pd.data,pd.data,pd.data],dm:new Uint8Array(pw*ph)}}return Z0}
 function drawRing(){
  if(P.tool!=='focus')return;
  const[ra,rb]=s2d(P.fx,P.fy),x=ra*vw,y=rb*vh,q=1/(Z*FS);vctx.lineWidth=3*q;vctx.strokeStyle='rgba(0,0,0,.6)';vctx.beginPath();vctx.arc(x,y,11*q,0,7);vctx.stroke();
@@ -795,8 +846,7 @@ async function load(f){
   resetGeo();syncView(true);src2=null;Fd=null;gcv=null;mcv=null;Fp=null;lv=null;strokes=[];layers=[];curL=null;lcount=0;drawLayers();updEdt();syncSliders();P.fm=false;P.fx=P.fy=.5;
   $('empty').hidden=true;view.hidden=false;$('zb').hidden=$('cmp').hidden=false;Z=1;layout();fillWidth();render();
  }catch(e){alert('Não foi possível abrir esta imagem.');return}
- busy(true);try{await detect()}
- catch(e){aiFailed(e)}
+ if(P.blurOn){busy(true);try{await detect()}catch(e){aiFailed(e)}}else skipAI();
 }
 $('file').addEventListener('change',e=>load(e.target.files[0]));
 const stage=$('stage');
@@ -877,15 +927,18 @@ $('exp_btn').addEventListener('click',()=>{
  if(!orig||!gcv){setSt('Aguarde a análise da foto terminar.');return}
  setSt('Processando em resolução total…');busy(true);lv=null;
  setTimeout(()=>{try{
-  const w=orig.width,h=orig.height,src=orig.getContext('2d').getImageData(0,0,w,h).data;let dm,bw=null,Sx=null,Mx=null;
-  if(MOBILE){ /* celular: mapas na metade da resolução (≈4× menos memória) */
-   const d=halve(src,w,h,null),Fw=fieldsAt(d.W,d.H,d.s),fe=pickFocus(Fw,d.W,d.H);
-   dm=upGray(blurMap(Fw,fe),d.W,d.H,w,h);
-   if(mcv){const b=bgW(Fw),b8=new Uint8Array(b.length);for(let i=0;i<b.length;i++)b8[i]=b[i]*255;
-    const u=upGray(b8,d.W,d.H,w,h);bw=new Float32Array(u.length);for(let i=0;i<u.length;i++)bw[i]=u[i]/255}
-  }else{const Fe=fieldsAt(w,h,src),fe=pickFocus(Fe,w,h);dm=blurMap(Fe,fe);Mx=Fe.M;if(mcv)bw=bgW(Fe)}
-  if(MOBILE&&bw){Sx=new Float32Array(bw.length);for(let i=0;i<bw.length;i++)Sx[i]=1-bw[i]}
-  const out=pipeline(makeLevels(src,w,h,bw),dm,w,h,{},false,{S:Sx,M:Mx,sk:'x',nc:true});
+  const w=orig.width,h=orig.height,src=orig.getContext('2d').getImageData(0,0,w,h).data;let dm=null,bw=null,Sx=null,Mx=null;
+  const on=P.blurOn&&!P.noai,needF=on||(!P.noai&&layers.some(L=>L.fill==='subj'||L.fill==='bg'));
+  if(needF){
+   if(MOBILE){ /* celular: mapas na metade da resolução (≈4× menos memória) */
+    const d=halve(src,w,h,null),Fw=fieldsAt(d.W,d.H,d.s),fe=pickFocus(Fw,d.W,d.H);
+    if(on)dm=upGray(blurMap(Fw,fe),d.W,d.H,w,h);
+    if(mcv){const b=bgW(Fw),b8=new Uint8Array(b.length);for(let i=0;i<b.length;i++)b8[i]=b[i]*255;
+     const u=upGray(b8,d.W,d.H,w,h);bw=new Float32Array(u.length);for(let i=0;i<u.length;i++)bw[i]=u[i]/255}
+   }else{const Fe=fieldsAt(w,h,src),fe=pickFocus(Fe,w,h);if(on)dm=blurMap(Fe,fe);Mx=Fe.M;if(mcv)bw=bgW(Fe)}
+   if(MOBILE&&bw){Sx=new Float32Array(bw.length);for(let i=0;i<bw.length;i++)Sx[i]=1-bw[i]}}
+  if(!dm)dm=new Uint8Array(w*h);
+  const out=pipeline(on?makeLevels(src,w,h,bw):[src,src,src,src,src],dm,w,h,{},false,{S:Sx,M:Mx,sk:'x',nc:true});
   let fin=out;
   if(!gIdent()){const[Wd,Hd]=oriDims(w,h);fin=warp(out.data,w,h,Math.max(1,Math.round((P.crop.x1-P.crop.x0)*Wd)),Math.max(1,Math.round((P.crop.y1-P.crop.y0)*Hd)),P.crop)}
   if(P.vig)vignette(fin);
@@ -939,8 +992,8 @@ async function restore(light){
   orig=await cv(toB(im.o,'image/jpeg'));gcv=await cv(toB(im.d,'image/png'));mcv=im.m?await cv(toB(im.m,'image/png')):null;
   const st=await dbGet('set');if(st&&st.P){Object.assign(P,st.P);strokes=st.strokes||[];layers=st.layers||[];curL=layers[st.cur]||null;lcount=layers.length}
   P.before=false;P.mask=P.showd=P.showm=false;P.lmask=false;P.pick=false;
-  setupPreview();syncUI();drawLayers();updEdt();refocus(true);render();
-  setSt(P.noai?'Sessão restaurada, mas sem análise de IA (o desfoque está desligado). Use “Analisar a foto com IA de novo” na aba Desfoque.':'Sessão restaurada: suas edições foram recuperadas.');
+  setupPreview();syncUI();drawLayers();updEdt();blurUI();refocus(true);render();
+  setSt(P.noai?(P.blurOn?'Sessão restaurada, mas sem análise de IA. Use “Analisar a foto com IA de novo” na aba Desfoque.':'Sessão restaurada. O desfoque de lente está desligado.'):'Sessão restaurada: suas edições foram recuperadas.');
  }catch(e){console.error(e);orig=gcv=mcv=pd=null;Fp=null;view.hidden=true;$('zb').hidden=$('cmp').hidden=true;$('empty').hidden=false;setSt('Não foi possível restaurar a sessão anterior. Abra a foto novamente.')}
  finally{busy(false);try{localStorage.removeItem('lb_boot')}catch(e){}}
 }
@@ -951,6 +1004,41 @@ function autoRestore(){
  $('empty').innerHTML='<p><b>A página fechou antes de terminar.</b><br>Sua edição anterior está salva.</p><button class="pri" id="rb">Restaurar sessão (modo leve)</button>';
  $('rb').addEventListener('click',()=>restore(true));
 }
+/* ---------- curvas ---------- */
+let curCh='m',curDrag=-1,lastTap={t:0,i:-1},histD=null;
+const CCOL={m:'#e8e8e8',r:'#ff5a5a',g:'#4ccf6a',b:'#5a8bff'};
+function histo(){if(!pd)return null;if(histD&&histD.p===pd)return histD;const hh=new Float32Array(256),d=pd.data;for(let i=0;i<d.length;i+=16)hh[(.299*d[i]+.587*d[i+1]+.114*d[i+2])|0]++;
+ let mx=1;for(let i=1;i<255;i++)mx=Math.max(mx,hh[i]);histD={p:pd,h:hh,mx};return histD}
+function drawCurve(){
+ const cv=$('ccv'),x=cv.getContext('2d'),S=256,cs=getComputedStyle(document.documentElement),line=cs.getPropertyValue('--line')||'#888',mut=cs.getPropertyValue('--mut')||'#888';
+ x.clearRect(0,0,S,S);const hg=histo();
+ if(hg){x.fillStyle=line;x.globalAlpha=.55;for(let i=0;i<256;i++){const v=Math.min(1,hg.h[i]/hg.mx)*S;x.fillRect(i,S-v,1,v)}x.globalAlpha=1}
+ x.strokeStyle=line;x.lineWidth=1;x.beginPath();for(let i=1;i<4;i++){x.moveTo(i*64,0);x.lineTo(i*64,S);x.moveTo(0,i*64);x.lineTo(S,i*64)}x.stroke();
+ x.strokeStyle=mut;x.setLineDash([4,4]);x.beginPath();x.moveTo(0,S);x.lineTo(S,0);x.stroke();x.setLineDash([]);
+ const pts=P.curves[curCh],L=curveLUT(pts);x.strokeStyle=CCOL[curCh];x.lineWidth=2.2;x.beginPath();for(let i=0;i<256;i++){const y=S-L[i];i?x.lineTo(i,y):x.moveTo(i,y)}x.stroke();
+ pts.forEach((p,i)=>{x.beginPath();x.arc(p[0],S-p[1],i===curDrag?7:5.5,0,7);x.fillStyle=i===curDrag?CCOL[curCh]:'#fff';x.fill();x.lineWidth=1.8;x.strokeStyle=CCOL[curCh];x.stroke()})}
+var curXY=e=>{const r=$('ccv').getBoundingClientRect();return[(e.clientX-r.left)/r.width*255,(1-(e.clientY-r.top)/r.height)*255,255/r.width]};
+function curChanged(){drawCurve();markDraft();schedule()}
+function cDown(e){const[x,y,k]=curXY(e),pts=P.curves[curCh],thr=16*k;let best=-1,bd=1e9;
+ pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=i}});
+ const now=Date.now();
+ if(best>=0&&bd<=thr){
+  if(best>0&&best<pts.length-1&&lastTap.i===best&&now-lastTap.t<320){pts.splice(best,1);curDrag=-1;lastTap={t:0,i:-1};curChanged();return}
+  curDrag=best;lastTap={t:now,i:best}}
+ else{const xc=Math.min(254,Math.max(1,x));if(pts.some(p=>Math.abs(p[0]-xc)<6))return;
+  let i=1;while(i<pts.length-1&&pts[i][0]<xc)i++;pts.splice(i,0,[Math.round(xc),Math.round(Math.min(255,Math.max(0,y)))]);curDrag=i;lastTap={t:now,i}}
+ curChanged()}
+function cMove(e){if(curDrag<0)return;const[x,y]=curXY(e),pts=P.curves[curCh],i=curDrag,yy=Math.round(Math.min(255,Math.max(0,y)));
+ if(i===0||i===pts.length-1)pts[i][1]=yy;
+ else{const lo=pts[i-1][0]+2,hi=pts[i+1][0]-2;pts[i]=[Math.round(Math.min(hi,Math.max(lo,x))),yy]}
+ curChanged()}
+function cUp(){curDrag=-1;drawCurve()}
+$('ccv').addEventListener('pointerdown',e=>{e.preventDefault();$('ccv').setPointerCapture(e.pointerId);cDown(e)});
+$('ccv').addEventListener('pointermove',cMove);
+['pointerup','pointercancel'].forEach(n=>$('ccv').addEventListener(n,cUp));
+document.querySelectorAll('#crow button').forEach(b=>b.addEventListener('click',()=>{curCh=b.dataset.ch;document.querySelectorAll('#crow button').forEach(x=>x.classList.toggle('on',x===b));curDrag=-1;drawCurve()}));
+$('crst').addEventListener('click',()=>{P.curves[curCh]=[[0,0],[255,255]];curChanged()});
+$('crsta').addEventListener('click',()=>{P.curves={m:[[0,0],[255,255]],r:[[0,0],[255,255]],g:[[0,0],[255,255]],b:[[0,0],[255,255]]};curChanged()});
 const LMAX=MOBILE?4:8;
 function needL(){if(curL)return true;setSt('Crie ou selecione uma camada primeiro.');return false}
 function limitMsg(){setSt('Limite de '+LMAX+' camadas'+(MOBILE?' no celular, para não faltar memória.':'.'))}
@@ -962,7 +1050,7 @@ $('ldel').addEventListener('click',()=>{if(!needL())return;layers.splice(layers.
 $('lop').addEventListener('input',()=>{if(!curL)return;curL.op=+$('lop').value;$('lop_v').textContent=curL.op;schedule()});
 $('linv').addEventListener('change',e=>{if(!curL)return;curL.inv=e.target.checked;curL.sv++;schedule()});
 $('lshow').addEventListener('change',e=>{P.lmask=e.target.checked;schedule()});
-const fillL=f=>()=>{if(!needL())return;curL.fill=f;curL.strokes=[];curL.sv++;schedule()};
+const fillL=f=>()=>{if(!needL())return;if((f==='subj'||f==='bg')&&P.noai){setSt('Para usar “Assunto” ou “Fundo”, ative o desfoque de lente na aba Desfoque: ele analisa a foto com IA.');return}curL.fill=f;curL.strokes=[];curL.sv++;schedule()};
 $('lall').addEventListener('click',fillL('all'));$('lsubj').addEventListener('click',fillL('subj'));$('lbg').addEventListener('click',fillL('bg'));$('lclr').addEventListener('click',fillL('none'));
 $('lundo').addEventListener('click',()=>{if(!needL())return;curL.strokes.pop();curL.sv++;schedule()});
 $('ledit').addEventListener('click',()=>{if(!needL())return;document.querySelector('#tabbar button[data-tab="adj"]').click()});
@@ -973,9 +1061,11 @@ document.querySelectorAll('#arow button').forEach(b=>b.addEventListener('click',
 $('gl').addEventListener('click',()=>{if(pd)rot90(-1)});$('gr').addEventListener('click',()=>{if(pd)rot90(1)});
 $('gfh').addEventListener('click',()=>{if(pd)flip('h')});$('gfv').addEventListener('click',()=>{if(pd)flip('v')});
 $('grst').addEventListener('click',()=>{if(pd)resetGeo(true)});
-$('redo').addEventListener('click',()=>{if(!pd)return;busy(true);detect().catch(aiFailed)});
-$('hq').checked=P.hq;
-$('hq').addEventListener('change',async e=>{P.hq=e.target.checked;if(!pd)return;busy(true);try{await detect()}catch(err){aiFailed(err)}});
+$('redo').addEventListener('click',()=>{if(!pd)return;P.blurOn=true;blurUI();busy(true);detect().catch(aiFailed)});
+$('bon').addEventListener('change',e=>{P.blurOn=e.target.checked;blurUI();lv=null;if(!P.blurOn&&(P.tool==='add'||P.tool==='sub')){P.tool='focus';toolUI()}
+ if(P.blurOn&&P.noai&&pd){busy(true);detect().catch(aiFailed)}else schedule()});
+$('hq').checked=P.hq;blurUI();
+$('hq').addEventListener('change',async e=>{P.hq=e.target.checked;if(!pd||!P.blurOn||P.noai)return;busy(true);try{await detect()}catch(err){aiFailed(err)}});
 autoRestore();
 </script>
 </body>
